@@ -1,10 +1,16 @@
-// Français : server.js est le chef d'orchestre : configuration, middlewares et montage des routeurs.
-// Derja : server.js howa el chef d'orchestre : configuration, middlewares w montage mta3 les routeurs.
+// Français : server.js configure Express, charge l'environnement et démarre après la connexion MongoDB.
+// Derja : server.js ykoun el chef d'orchestre : dotenv, Express, routes, w ba3d connexion MongoDB 9bal el démarrage.
 
 const express = require('express');
+const dotenv = require('dotenv');
+const connectDB = require('./src/config/db');
 const mainRoutes = require('./routes/mainRoutes');
 const articleRoutes = require('./routes/articleRoutes');
 const userRoutes = require('./routes/userRoutes');
+
+// Français : dotenv doit être chargé avant de lire PORT ou MONGODB_URI.
+// Derja : dotenv lezm yetcharga 9bal ma na9raw PORT wala MONGODB_URI.
+dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -42,14 +48,29 @@ app.use((err, req, res, next) => {
   return res.status(500).json({ error: 'Erreur interne du serveur.' });
 });
 
-// Français : Démarrage uniquement lorsque le fichier est exécuté directement.
-// Derja : Nbdaw el serveur ghir ki nchoufouh yemchi direct; les tests yestaamlou l'export.
+// Français : La connexion MongoDB est établie avant d'ouvrir le port HTTP.
+// Derja : Naamlou connexion MongoDB 9bal ma nehllou el serveur HTTP.
+const demarrerServeur = async () => {
+  try {
+    await connectDB(process.env.MONGODB_URI);
+
+    app.listen(PORT, () => {
+      console.log(`Serveur MERN en écoute sur http://localhost:${PORT}`);
+    });
+  } catch (err) {
+    // Français : Une erreur de connexion est critique : on arrête le processus proprement.
+    // Derja : Ken el connexion fails, el serveur ma yemchich; nwa9fou el processus b erreur.
+    console.error('Erreur critique de démarrage du serveur :', err.message);
+    process.exit(1);
+  }
+};
+
+// Français : On démarre uniquement si le fichier est exécuté directement (pas lors d'un import).
+// Derja : Nbdaw ghir ki nchoufouh yemchi direct; les imports (tests éventuels) ma yconnectiwch.
 if (require.main === module) {
-  app.listen(PORT, () => {
-    console.log(`Serveur modulaire en écoute sur http://localhost:${PORT}`);
-  });
+  demarrerServeur();
 }
 
-// Français : Export de l'application pour les tests automatisés.
-// Derja : Nexportiw l'application bech les tests ynajjemou yestaamlouha.
+// Français : Export de l'application pour préserver la testabilité du serveur.
+// Derja : Nexportiw l'application bech ay import yestaamlha bla ma ybda el serveur.
 module.exports = app;

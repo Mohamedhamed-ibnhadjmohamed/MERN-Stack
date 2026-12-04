@@ -4,6 +4,8 @@ node_modules/
 # Variables d'environnement (ne jamais versionner de secrets)
 .env
 .env.*
+# Le modèle sans secret reste versionnable pour documenter les variables requises.
+!.env.example
 
 # Journaux
 logs/

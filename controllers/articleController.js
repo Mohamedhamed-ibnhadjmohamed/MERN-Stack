@@ -1,107 +1,170 @@
-// Français : Ce contrôleur contient les données et toute la logique métier des articles.
-// Derja : Houni 7atina el données w el logique mta3 les articles, bech server.js yebqa ghir configuration.
+// Français : Ce contrôleur gère les articles et leur relation vers les utilisateurs via Mongoose.
+// Derja : Houni ngeriw les articles w nrabtouhom b les auteurs; .populate yjib el détails mta3 auteur.
 
-let articles = [
-  { id: 1, title: 'Bienvenue sur le blog', author: 'Admin' },
-  { id: 2, title: 'Mon premier serveur Express', author: 'Aya' },
-  { id: 3, title: 'Tester une API avec Postman', author: 'Aya' },
-];
+const Article = require('../src/models/articleModel');
+const User = require('../src/models/userModel');
 
-// Français : Compteur utilisé pour attribuer un identifiant unique au prochain article.
-// Derja : El compteur hedha bech na3tiw id jdid l kol article nzidouh.
-let prochainId = 4;
+// Français : Message commun renvoyé lorsqu'un identifiant n'est pas un ObjectId valide.
+// Derja : Nefs el message walli narja3ouh ki el id mch ObjectId valide.
+const MESSAGE_ID_INVALIDE = 'Identifiant de ressource invalide (format ObjectId attendu)';
 
-// 1. Récupérer tous les articles, avec filtre optionnel ?author=...
-// Français : Le filtre est insensible à la casse pour faciliter les tests.
-// Derja : Nfiltriv b sans majuscules/minuscules bech el recherche tkoun sahela.
-const getAllArticles = (req, res) => {
-  const { author } = req.query;
-  let resultat = articles;
+// Français : Formatte les erreurs de validation Mongoose en tableau de messages lisibles.
+// Derja : Njambou erreurs mta3 validation f tableau bech el client yefhem chnoua ghalet.
+const extraireErreursValidation = (err) =>
+  Object.values(err.errors).map((erreur) => erreur.message);
 
-  if (author && typeof author === 'string') {
-    resultat = articles.filter(
-      (article) => article.author.toLowerCase() === author.trim().toLowerCase(),
-    );
+// 1. Récupérer tous les articles avec les informations de leur auteur.
+// Français : populate remplace l'ObjectId author par le document User correspondant.
+// Derja : populate ybadal l'ObjectId mta3 author b les données mta3 l'utilisateur.
+const getAllArticles = async (req, res) => {
+  try {
+    const articles = await Article.find().populate('author', 'name email');
+    return res.status(200).json(articles);
+  } catch (err) {
+    return res.status(500).json({ message: err.message });
   }
-
-  res.status(200).json({ total: resultat.length, articles: resultat });
 };
 
-// 2. Récupérer un article par son identifiant unique.
-// Français : L'id arrive en texte dans l'URL, on le convertit avec Number().
-// Derja : El id yji texte mel URL, donc nconvertiwah b Number() 9bal ma nqarnouh.
-const getArticleById = (req, res) => {
-  const id = Number(req.params.id);
-  const article = articles.find((element) => element.id === id);
+// 2. Créer un article après avoir vérifié que l'auteur existe réellement.
+// Français : authorId vient du body; on le contrôle avant toute insertion.
+// Derja : authorId yji mel body; nchoufou ken el auteur mawjoud 9bal ma nzidou article.
+const createArticle = async (req, res) => {
+  try {
+    const { title, content, authorId, author } = req.body ?? {};
+    // Français : author est accepté en secours pour rester compatible avec le vocabulaire précédent.
+    // Derja : N9ablou zeda "author" bech les anciens clients ma yetkasrouch.
+    const auteurId = authorId || author;
 
-  if (!article) {
-    return res.status(404).json({ error: `Article ${id} introuvable` });
+    if (!title || !content || !auteurId) {
+      return res
+        .status(400)
+        .json({ message: 'title, content et authorId sont obligatoires' });
+    }
+
+    // Français : Un article ne doit jamais référencer un utilisateur inexistant.
+    // Derja : Ma n7ottouch article b auteur ma mawjoudch.
+    const auteur = await User.findById(auteurId);
+
+    if (!auteur) {
+      return res
+        .status(404)
+        .json({ message: 'Auteur non trouvé (identifiant authorId invalide)' });
+    }
+
+    const nouvelArticle = await Article.create({ title, content, author: auteurId });
+
+    // Français : On renvoie directement l'article avec son auteur peuplé.
+    // Derja : Narja3ou el article m3a les données mta3 auteur mte3ou.
+    const articlePeuple = await nouvelArticle.populate('author', 'name email');
+
+    return res.status(201).json(articlePeuple);
+  } catch (err) {
+    if (err.name === 'CastError') {
+      return res.status(400).json({ message: MESSAGE_ID_INVALIDE });
+    }
+
+    if (err.name === 'ValidationError') {
+      return res.status(400).json({
+        message: 'Données invalides',
+        errors: extraireErreursValidation(err),
+      });
+    }
+
+    return res.status(500).json({ message: err.message });
   }
-
-  return res.status(200).json(article);
 };
 
-// 3. Créer un nouvel article.
-// Français : title et author sont obligatoires; l'id est attribué automatiquement.
-// Derja : Le titre w l'auteur zouz obligatoires, w l'id yji automatique.
-const createArticle = (req, res) => {
-  const { title, author } = req.body ?? {};
+// 3. Récupérer un article unique par son identifiant.
+// Français : CastError (id mal formé) renvoie 400, absence de document renvoie 404.
+// Derja : CastError (id ghalet) tarja3 400, w ken article ma mawjoudch narja3ou 404.
+const getArticleById = async (req, res) => {
+  try {
+    const article = await Article.findById(req.params.id).populate('author', 'name email');
 
-  if (!title || !author) {
-    return res.status(400).json({ error: "Le titre et l'auteur sont obligatoires" });
+    if (!article) {
+      return res.status(404).json({ message: 'Article non trouvé' });
+    }
+
+    return res.status(200).json(article);
+  } catch (err) {
+    if (err.name === 'CastError') {
+      return res.status(400).json({ message: MESSAGE_ID_INVALIDE });
+    }
+
+    return res.status(500).json({ message: err.message });
   }
-
-  const nouvelArticle = { id: prochainId, title, author };
-  prochainId += 1;
-  articles.push(nouvelArticle);
-
-  return res.status(201).json({ message: 'Article créé', article: nouvelArticle });
 };
 
-// 4. Mettre à jour un article existant avec PUT.
-// Français : findIndex renvoie l'indice de l'article, ou -1 s'il est absent.
-// Derja : findIndex yrajja3 el position mta3 l'article, wala -1 ken ma l9ahch.
-const updateArticle = (req, res) => {
-  const id = Number(req.params.id);
-  const { title, author } = req.body ?? {};
-  const index = articles.findIndex((article) => article.id === id);
+// 4. Mettre à jour un article existant.
+// Français : new:true renvoie le document modifié; runValidators applique le schéma.
+// Derja : new:true yrajja3 el document jdid; runValidators yverifi les contraintes mta3 schéma.
+const updateArticle = async (req, res) => {
+  try {
+    const donnees = { ...(req.body ?? {}) };
 
-  if (index === -1) {
-    return res.status(404).json({ error: `Article ${id} introuvable` });
+    // Français : Si le client envoie authorId, on le convertit vers le champ author du schéma.
+    // Derja : Ken el client yeb3ath authorId, nbadlouh l champ author mta3 schéma.
+    if (donnees.authorId) {
+      donnees.author = donnees.authorId;
+      delete donnees.authorId;
+    }
+
+    const article = await Article.findByIdAndUpdate(req.params.id, donnees, {
+      new: true,
+      runValidators: true,
+    });
+
+    if (!article) {
+      return res.status(404).json({ message: 'Article introuvable pour la mise à jour' });
+    }
+
+    const articlePeuple = await article.populate('author', 'name email');
+
+    return res.status(200).json(articlePeuple);
+  } catch (err) {
+    if (err.name === 'CastError') {
+      return res.status(400).json({ message: MESSAGE_ID_INVALIDE });
+    }
+
+    if (err.name === 'ValidationError') {
+      return res.status(400).json({
+        message: 'Données invalides',
+        errors: extraireErreursValidation(err),
+      });
+    }
+
+    return res.status(500).json({ message: err.message });
   }
-
-  // Français : Mise à jour partielle ou totale selon les champs envoyés.
-  // Derja : Nbadlou ghir les champs elli jéw fel body.
-  if (title) articles[index].title = title;
-  if (author) articles[index].author = author;
-
-  return res.status(200).json({ message: 'Article mis à jour', article: articles[index] });
 };
 
-// 5. Supprimer un article avec DELETE.
-// Français : some vérifie l'existence, puis filter crée un nouveau tableau sans l'article.
-// Derja : some ychouf ken l'article mawjoud, w filter yrajja3 tableau jdid bla bih.
-const deleteArticle = (req, res) => {
-  const id = Number(req.params.id);
-  const articleExiste = articles.some((article) => article.id === id);
+// 5. Supprimer un article par son identifiant.
+// Français : findByIdAndDelete renvoie le document supprimé, ou null s'il n'existe pas.
+// Derja : findByIdAndDelete yrajja3 el document elli tna7a, wala null ken ma mawjoudch.
+const deleteArticle = async (req, res) => {
+  try {
+    const article = await Article.findByIdAndDelete(req.params.id);
 
-  if (!articleExiste) {
-    return res
-      .status(404)
-      .json({ error: `Impossible de supprimer : article ${id} introuvable` });
+    if (!article) {
+      return res.status(404).json({ message: 'Article introuvable pour la suppression' });
+    }
+
+    return res.status(200).json({
+      message: 'Article supprimé avec succès',
+      id: req.params.id,
+    });
+  } catch (err) {
+    if (err.name === 'CastError') {
+      return res.status(400).json({ message: MESSAGE_ID_INVALIDE });
+    }
+
+    return res.status(500).json({ message: err.message });
   }
-
-  articles = articles.filter((article) => article.id !== id);
-
-  return res.status(200).json({ message: `Article ${id} supprimé avec succès` });
 };
 
-// Français : On exporte les cinq fonctions pour que le routeur puisse les utiliser.
-// Derja : Nexportiw el 5 fonctions bech el routeur ynajjem y3ayetlhom.
 module.exports = {
   getAllArticles,
-  getArticleById,
   createArticle,
+  getArticleById,
   updateArticle,
   deleteArticle,
 };
