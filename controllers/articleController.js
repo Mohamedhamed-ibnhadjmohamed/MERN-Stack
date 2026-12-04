@@ -1,8 +1,7 @@
-// Français : Ce contrôleur gère les articles et leur relation vers les utilisateurs via Mongoose.
-// Derja : Houni ngeriw les articles w nrabtouhom b les auteurs; .populate yjib el détails mta3 auteur.
+// Français : Ce contrôleur gère les articles et applique les règles de propriété et de rôle.
+// Derja : Houni ngeriw les articles; l'auteur yji mel token, w ghir l'auteur wala admin ynajjem ybaddel.
 
 const Article = require('../src/models/articleModel');
-const User = require('../src/models/userModel');
 
 // Français : Message commun renvoyé lorsqu'un identifiant n'est pas un ObjectId valide.
 // Derja : Nefs el message walli narja3ouh ki el id mch ObjectId valide.
@@ -12,6 +11,12 @@ const MESSAGE_ID_INVALIDE = 'Identifiant de ressource invalide (format ObjectId 
 // Derja : Njambou erreurs mta3 validation f tableau bech el client yefhem chnoua ghalet.
 const extraireErreursValidation = (err) =>
   Object.values(err.errors).map((erreur) => erreur.message);
+
+// Français : Vérifie si l'utilisateur connecté est l'auteur ou un administrateur.
+// Derja : Nchoufou ken el utilisateur connecté howa l'auteur wala admin.
+const peutModifierArticle = (article, utilisateur) =>
+  Boolean(article.author) &&
+  (article.author.toString() === utilisateur._id.toString() || utilisateur.role === 'admin');
 
 // 1. Récupérer tous les articles avec les informations de leur auteur.
 // Français : populate remplace l'ObjectId author par le document User correspondant.
@@ -25,44 +30,43 @@ const getAllArticles = async (req, res) => {
   }
 };
 
-// 2. Créer un article après avoir vérifié que l'auteur existe réellement.
-// Français : authorId vient du body; on le contrôle avant toute insertion.
-// Derja : authorId yji mel body; nchoufou ken el auteur mawjoud 9bal ma nzidou article.
+// Exercice 2 : articles personnels de l'utilisateur connecté.
+// Français : Le filtre utilise req.user._id injecté par le middleware protect.
+// Derja : Nfiltriw b req.user._id elli jé mel token, mch mel body mta3 el client.
+const getMyArticles = async (req, res) => {
+  try {
+    const articles = await Article.find({ author: req.user._id }).populate(
+      'author',
+      'name email',
+    );
+
+    return res.status(200).json(articles);
+  } catch (err) {
+    return res.status(500).json({ message: err.message });
+  }
+};
+
+// 2. Créer un article : l'auteur est imposé par le token, jamais par le client.
+// Français : authorId du body est totalement ignoré pour empêcher l'usurpation d'identité.
+// Derja : Ma n3ammrouch author mel body; nakhdhouh mel token bech 7atta 7add ma yant7el 3la wa7ed akhor.
 const createArticle = async (req, res) => {
   try {
-    const { title, content, authorId, author } = req.body ?? {};
-    // Français : author est accepté en secours pour rester compatible avec le vocabulaire précédent.
-    // Derja : N9ablou zeda "author" bech les anciens clients ma yetkasrouch.
-    const auteurId = authorId || author;
+    const { title, content } = req.body ?? {};
 
-    if (!title || !content || !auteurId) {
-      return res
-        .status(400)
-        .json({ message: 'title, content et authorId sont obligatoires' });
+    if (!title || !content) {
+      return res.status(400).json({ message: 'Titre et contenu obligatoires' });
     }
 
-    // Français : Un article ne doit jamais référencer un utilisateur inexistant.
-    // Derja : Ma n7ottouch article b auteur ma mawjoudch.
-    const auteur = await User.findById(auteurId);
+    const nouvelArticle = await Article.create({
+      title,
+      content,
+      author: req.user._id,
+    });
 
-    if (!auteur) {
-      return res
-        .status(404)
-        .json({ message: 'Auteur non trouvé (identifiant authorId invalide)' });
-    }
-
-    const nouvelArticle = await Article.create({ title, content, author: auteurId });
-
-    // Français : On renvoie directement l'article avec son auteur peuplé.
-    // Derja : Narja3ou el article m3a les données mta3 auteur mte3ou.
     const articlePeuple = await nouvelArticle.populate('author', 'name email');
 
     return res.status(201).json(articlePeuple);
   } catch (err) {
-    if (err.name === 'CastError') {
-      return res.status(400).json({ message: MESSAGE_ID_INVALIDE });
-    }
-
     if (err.name === 'ValidationError') {
       return res.status(400).json({
         message: 'Données invalides',
@@ -95,30 +99,29 @@ const getArticleById = async (req, res) => {
   }
 };
 
-// 4. Mettre à jour un article existant.
-// Français : new:true renvoie le document modifié; runValidators applique le schéma.
-// Derja : new:true yrajja3 el document jdid; runValidators yverifi les contraintes mta3 schéma.
+// 4. Mettre à jour un article : seul l'auteur ou un admin peut le faire.
+// Français : On ignore author dans le body; seuls title et content sont modifiables.
+// Derja : Nbadlou ghir title w content; l'auteur ma yetbaddelch men houni.
 const updateArticle = async (req, res) => {
   try {
-    const donnees = { ...(req.body ?? {}) };
-
-    // Français : Si le client envoie authorId, on le convertit vers le champ author du schéma.
-    // Derja : Ken el client yeb3ath authorId, nbadlouh l champ author mta3 schéma.
-    if (donnees.authorId) {
-      donnees.author = donnees.authorId;
-      delete donnees.authorId;
-    }
-
-    const article = await Article.findByIdAndUpdate(req.params.id, donnees, {
-      new: true,
-      runValidators: true,
-    });
+    const article = await Article.findById(req.params.id);
 
     if (!article) {
-      return res.status(404).json({ message: 'Article introuvable pour la mise à jour' });
+      return res.status(404).json({ message: 'Article non trouvé' });
     }
 
-    const articlePeuple = await article.populate('author', 'name email');
+    if (!peutModifierArticle(article, req.user)) {
+      return res.status(403).json({
+        message: "Action interdite : vous n'etes pas l'auteur de cet article",
+      });
+    }
+
+    const { title, content } = req.body ?? {};
+    if (title !== undefined) article.title = title;
+    if (content !== undefined) article.content = content;
+
+    const articleMisAJour = await article.save();
+    const articlePeuple = await articleMisAJour.populate('author', 'name email');
 
     return res.status(200).json(articlePeuple);
   } catch (err) {
@@ -137,16 +140,24 @@ const updateArticle = async (req, res) => {
   }
 };
 
-// 5. Supprimer un article par son identifiant.
-// Français : findByIdAndDelete renvoie le document supprimé, ou null s'il n'existe pas.
-// Derja : findByIdAndDelete yrajja3 el document elli tna7a, wala null ken ma mawjoudch.
+// 5. Supprimer un article : seul l'auteur ou un admin peut le faire.
+// Français : On vérifie la propriété avant toute suppression définitive.
+// Derja : Nverifiw l'auteur 9bal ma nna7iw el article bech 7atta 7add ma yna7i article mch mte3ou.
 const deleteArticle = async (req, res) => {
   try {
-    const article = await Article.findByIdAndDelete(req.params.id);
+    const article = await Article.findById(req.params.id);
 
     if (!article) {
-      return res.status(404).json({ message: 'Article introuvable pour la suppression' });
+      return res.status(404).json({ message: 'Article non trouvé' });
     }
+
+    if (!peutModifierArticle(article, req.user)) {
+      return res.status(403).json({
+        message: "Action interdite : vous n'etes pas l'auteur de cet article",
+      });
+    }
+
+    await article.deleteOne();
 
     return res.status(200).json({
       message: 'Article supprimé avec succès',
@@ -163,6 +174,7 @@ const deleteArticle = async (req, res) => {
 
 module.exports = {
   getAllArticles,
+  getMyArticles,
   createArticle,
   getArticleById,
   updateArticle,

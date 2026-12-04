@@ -1,26 +1,28 @@
-// Français : Le routeur associe les verbes HTTP et les chemins aux fonctions du contrôleur.
-// Derja : El routeur yrabt el méthodes HTTP b les fonctions mta3 l'articleController.
+// Français : Le routeur associe les verbes HTTP aux contrôleurs d'articles sécurisés.
+// Derja : El routeur yrabt les routes mta3 les articles m3a les contrôleurs, m3a protection JWT.
 
 const express = require('express');
 const router = express.Router();
 const articleController = require('../controllers/articleController');
+const { protect } = require('../src/middlewares/authMiddleware');
 
-// Français : Le préfixe /api/articles est défini dans server.js; ici, '/' représente la racine de la ressource.
-// Derja : El préfixe /api/articles mawjoud fel server.js; houni '/' y3ni racine mta3 les articles.
+// Français : Le préfixe /api/articles est défini dans server.js.
+// Derja : El préfixe /api/articles mawjoud fel server.js; houni hna f racine mta3 les articles.
 
-// GET /api/articles
+// Consultation publique
+// Derja : El lecture mta3 les articles mawjouda l kol wa7ed.
 router.get('/', articleController.getAllArticles);
 
-// GET /api/articles/:id
+// Exercice 2 : route personnelle déclarée AVANT /:id pour éviter le conflit de routage.
+// Derja : /my-articles lezm yji 9bal /:id, sinon Express yefhemha kima id.
+router.get('/my-articles', protect, articleController.getMyArticles);
+
 router.get('/:id', articleController.getArticleById);
 
-// POST /api/articles
-router.post('/', articleController.createArticle);
-
-// PUT /api/articles/:id
-router.put('/:id', articleController.updateArticle);
-
-// DELETE /api/articles/:id
-router.delete('/:id', articleController.deleteArticle);
+// Écritures protégées : l'auteur vient de req.user, pas du body.
+// Derja : El création/modification/suppression lezm token; l'auteur yji mel token.
+router.post('/', protect, articleController.createArticle);
+router.put('/:id', protect, articleController.updateArticle);
+router.delete('/:id', protect, articleController.deleteArticle);
 
 module.exports = router;

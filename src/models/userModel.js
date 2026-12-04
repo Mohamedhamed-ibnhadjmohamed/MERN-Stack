@@ -25,6 +25,16 @@ const userSchema = new mongoose.Schema(
         "Format d'email invalide (ex: aya@polytechnique.tn)",
       ],
     },
+    password: {
+      type: String,
+      required: [true, 'Le mot de passe est obligatoire'],
+      // Français : La longueur minimale est contrôlée sur le mot de passe en clair dans le contrôleur.
+      // Derja : Fel contrôleur nverifiw 6 caractères 9bal el hachage, khater el hash dima 60 caractère.
+      minlength: [6, 'Le mot de passe doit comporter au moins 6 caractères'],
+      // Français : select:false exclut le hash de toutes les requêtes par défaut.
+      // Derja : select:false ykhalli el password ma yjich m3a les requêtes, illa ken n3aytoulou b +password.
+      select: false,
+    },
     age: {
       type: Number,
       // Français : Contrainte métier : aucun utilisateur de moins de 4 ans.
