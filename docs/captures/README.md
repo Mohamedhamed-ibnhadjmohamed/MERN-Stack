@@ -3,6 +3,8 @@
 Ce dossier est prévu pour les captures d'écran demandées dans le compte-rendu de la Semaine 1.
 
 > Pour les captures de la Semaine 2, utiliser le dossier `docs/captures/semaine-2/` et son fichier `README.md`.
+>
+> Pour les captures de la Semaine 3, utiliser le dossier `docs/captures/semaine-3/` et son fichier `README.md`.
 
 ## Marche à suivre
 
@@ -20,4 +22,4 @@ Ce dossier est prévu pour les captures d'écran demandées dans le compte-rendu
 | `05-post-contact-valide.png`     | `POST /contact` (données valides) |
 | `06-post-contact-invalide.png`   | `POST /contact` (champ manquant) |
 
-Les réponses HTTP réelles sont également reproduites sous forme de texte dans `docs/compte-rendu.md`.
+Les réponses HTTP réelles sont également reproduites sous forme de texte dans les comptes-rendus correspondants.

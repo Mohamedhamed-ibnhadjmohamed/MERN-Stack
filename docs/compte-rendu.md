@@ -1,121 +1,341 @@
-# Compte-rendu — TP MERN Semaine 2
+# Compte-rendu — TP MERN Semaine 3
 
 **Formation :** MERN Stack
 **Établissement :** École Polytechnique de Sousse
 **Étudiant :** Mohamedhamed Ibnhadjmohamed
-**Support utilisé :** `S1_Seance_Interactive.pdf` — « Séance 1 : mon premier serveur Express »
+**Support :** `S2_Seance_Interactive.pdf` — « Structuration Professionnelle de l'API : Architecture Modulaire SoC »
 **Projet :** API Blog MERN
-**Branche Git :** `Semaine-2`
-
-> **Note sur la numérotation :** le support fourni pour cette séance s'intitule « Séance 1 » et non « Séance 2 ». Aucun fichier `S2_Seance_Interactive.pdf` n'était disponible dans le dossier du projet. Conformément à la consigne de l'étudiant, ce PDF est utilisé comme support officiel de la Semaine 2. Le compte-rendu de la Semaine 1 est conservé dans `docs/compte-rendu-semaine-1.md`.
+**Branche Git :** `Semaine-3`
 
 ---
 
 ## 1. Introduction
 
-Ce TP prolonge le travail de la Semaine 1. L'objectif est de compléter l'API Express du blog avec :
+La Semaine 3 marque le passage d'un serveur monolithique à une architecture professionnelle **SoC (Separation of Concerns)**. Le fichier `server.js` ne contient plus la logique métier : il configure Express, active les middlewares et monte des routeurs spécialisés.
 
-- la lecture d'un article ou d'un utilisateur par son identifiant (`req.params`) ;
-- le filtrage des listes avec des paramètres d'URL (`req.query`) ;
-- une validation plus complète lors de la création d'un article ;
-- une route de contact conforme au message de confirmation demandé ;
-- des exercices JavaScript portant sur la déstructuration, `find`, `filter`, `map` et les fonctions fléchées.
+Le TP complète également le CRUD des articles avec `PUT` et `DELETE`, ajoute le domaine **Users** et introduit un module de validation réutilisable dans `utils/validators.js`.
 
-Le serveur reste volontairement contenu dans `server.js`, comme demandé dans le support. Les données sont encore stockées en mémoire ; la persistance MongoDB n'est pas abordée dans cette séance.
+Les fonctionnalités des semaines précédentes sont conservées : routes `/about` et `/contact`, filtre `?author=`, filtre `?name=` des utilisateurs et exercices JavaScript.
 
 ---
 
 ## 2. Objectifs du TP
 
-1. Relire et comprendre le cycle requête / réponse HTTP.
-2. Lire les données envoyées dans l'URL, les paramètres de requête et le corps JSON.
-3. Utiliser `req.params`, `req.query` et `req.body` au bon endroit.
-4. Utiliser `Number()` pour convertir un identifiant d'URL en nombre.
-5. Utiliser `find()` pour chercher un élément et `filter()` pour en garder plusieurs.
-6. Renvoyer les codes HTTP adaptés : `200`, `201`, `400`, `404`.
-7. Tester les routes avec Postman et avec des tests automatisés.
-8. Conserver un historique Git propre avec une branche dédiée à la Semaine 2.
+1. Comprendre les limites d'un serveur monolithique.
+2. Séparer la configuration, le routage et la logique métier.
+3. Utiliser `express.Router()` et `module.exports`.
+4. Implémenter les opérations CRUD complètes : `GET`, `POST`, `PUT`, `DELETE`.
+5. Utiliser `find`, `findIndex`, `filter` et `some`.
+6. Modulariser une nouvelle ressource `users`.
+7. Créer et consommer un module de validation réutilisable.
+8. Vérifier les routes avec Postman et des tests automatisés.
 
 ---
 
-## 3. Analyse de l'existant
+## 3. Architecture SoC
 
-Le projet de la Semaine 1 contenait déjà :
+### 3.1 Principe
 
-- `server.js` avec `GET /`, `GET /about`, `GET /api/users`, `GET /api/articles` et `POST /api/articles` ;
-- `POST /contact` avec validation ;
-- `express.json()` et un middleware de journalisation ;
-- `exercices_js.js` avec déstructuration, spread, `filter`/`map` et asynchronisme ;
-- 11 tests automatisés ;
-- une collection Postman et un compte-rendu.
+L'architecture SoC divise le code selon les responsabilités :
 
-Les routes et fonctionnalités existantes ont été conservées. Les ajouts de la Semaine 2 complètent le serveur sans supprimer les acquis de la Semaine 1.
+| Couche | Fichier(s) | Responsabilité |
+| ------ | ---------- | -------------- |
+| Configuration | `server.js` | Express, middlewares, port, montage des routeurs |
+| Routage | `routes/*.js` | Association verbe HTTP + URL → fonction du contrôleur |
+| Logique métier | `controllers/*.js` | Validation, recherche, calcul, réponse JSON |
+| Utilitaires | `utils/validators.js` | Fonctions de validation réutilisables |
+
+Analogie du restaurant :
+
+- `server.js` est le gérant qui prépare la salle et transmet les commandes ;
+- `routes/` est le serveur en salle qui dirige chaque commande vers le bon cuisinier ;
+- `controllers/` est le chef qui prépare la réponse ;
+- les données en mémoire sont le garde-manger.
+
+### 3.2 Pipeline d'une requête
+
+```text
+Client (Postman / navigateur)
+        |
+        v
+server.js  →  routes/articleRoutes.js  →  controllers/articleController.js
+        |                                           |
+        |                                           v
+        |                                  Données en mémoire
+        |
+        v
+Réponse JSON (200, 201, 400 ou 404)
+```
+
+### 3.3 Arborescence créée
+
+```text
+.
+├── server.js
+├── controllers/
+│   ├── articleController.js
+│   ├── userController.js
+│   └── mainController.js
+├── routes/
+│   ├── articleRoutes.js
+│   ├── userRoutes.js
+│   └── mainRoutes.js
+├── utils/
+│   └── validators.js
+├── tests/
+│   └── api.test.js
+├── postman/
+│   └── api-blog-mern-semaine-3.postman_collection.json
+└── docs/
+    └── captures/semaine-3/
+```
+
+`mainController.js` et `mainRoutes.js` ont été ajoutés pour déplacer les routes générales `/`, `/about` et `/contact` dans l'architecture SoC, sans supprimer ces fonctionnalités.
 
 ---
 
-## 4. Exercice 1 — Compléter l'API
+## 4. Réponses aux deux encadrés « Prédisez »
 
-### 4.1 Route `GET /about`
+### 4.1 Première prédiction : taille et collaboration sur un serveur monolithique
 
-La route renvoie le nom de l'application, le nom du développeur, l'institution et la version. Le champ `developer` répond à la demande « votre nom » du support, tout en conservant `institution` de la Semaine 1.
+**Question :** avec 10 ressources et 5 opérations par ressource, combien de lignes contiendrait `server.js` ? Que se passe-t-il si deux développeurs travaillent en même temps sur Git sur ce même fichier ?
 
-```js
-app.get('/about', (req, res) => {
-  res.status(200).json({
-    name: APP_NAME,
-    developer: DEVELOPER_NAME,
-    institution: INSTITUTION,
-    version: APP_VERSION,
-  });
-});
-```
+**Réponse justifiée :**
 
-**Résultat réel observé :**
+- 10 ressources × 5 opérations = **50 routes**.
+- Si chaque route, sa validation et sa réponse occupent environ 10 à 20 lignes, le fichier atteindrait facilement **500 à 1 000 lignes**, sans compter les données, les middlewares et les fonctions utilitaires.
+- Un tel fichier devient difficile à lire, à tester et à maintenir.
+- Deux développeurs modifiant le même `server.js` provoquent des **conflits Git** fréquents, car ils touchent le même fichier et parfois les mêmes zones.
+- Une erreur dans une route peut casser d'autres routes, car tout est couplé dans un seul fichier.
 
-```http
-GET /about
-HTTP/1.1 200 OK
-```
+L'architecture SoC répond à ce problème en séparant les responsabilités et en réduisant les zones de conflit.
+
+### 4.2 Deuxième prédiction : la réponse de `GET /api/articles` change-t-elle ?
+
+**Question :** après la refactorisation, la réponse JSON de `GET http://localhost:3000/api/articles` va-t-elle changer ?
+
+**Réponse justifiée :**
+
+Non. La refactorisation modifie l'organisation interne du code, mais pas le contrat externe de l'API :
+
+- l'URL reste `/api/articles` ;
+- la méthode reste `GET` ;
+- les données et leur structure restent identiques ;
+- le contrôleur renvoie toujours `{ total, articles }` avec le statut `200`.
+
+**Vérification réelle :** après la refactorisation, la réponse observée est exactement :
 
 ```json
 {
-  "name": "API Blog MERN",
-  "developer": "Mohamedhamed Ibnhadjmohamed",
-  "institution": "École Polytechnique de Sousse",
-  "version": "1.0.0"
+  "total": 3,
+  "articles": [
+    { "id": 1, "title": "Bienvenue sur le blog", "author": "Admin" },
+    { "id": 2, "title": "Mon premier serveur Express", "author": "Aya" },
+    { "id": 3, "title": "Tester une API avec Postman", "author": "Aya" }
+  ]
 }
 ```
 
-> 📷 **Capture à insérer :** `docs/captures/semaine-2/01-get-about.png`
-> Description : Postman, méthode GET, URL `/about`, statut 200 et JSON affiché.
+Le client extérieur ne voit aucune différence ; seule l'architecture interne est plus propre.
 
-### 4.2 Route `GET /api/users`
+---
 
-La route renvoie les trois utilisateurs stockés dans la constante `users`, avec `id`, `name` et `email`.
+## 5. Explication du code
+
+### 5.1 `server.js`
+
+`server.js` est réduit à la configuration :
+
+- importation d'Express et des routeurs ;
+- activation de `express.json()` ;
+- middleware de journalisation ;
+- montage de `/api/articles`, `/api/users` et des routes générales ;
+- gestion des 404 et des erreurs ;
+- démarrage du serveur et export pour les tests.
 
 ```js
-const users = [
-  { id: 1, name: 'Youssef Ben Ali', email: 'youssef.benali@polytechnique.tn' },
-  { id: 2, name: 'Aya Trabelsi', email: 'aya.trabelsi@polytechnique.tn' },
-  { id: 3, name: 'Karim Mansour', email: 'karim.mansour@polytechnique.tn' },
-];
+const express = require('express');
+const mainRoutes = require('./routes/mainRoutes');
+const articleRoutes = require('./routes/articleRoutes');
+const userRoutes = require('./routes/userRoutes');
 
-app.get('/api/users', (req, res) => {
-  res.status(200).json(users);
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+app.use(express.json());
+app.use((req, res, next) => {
+  console.log(`[${new Date().toLocaleTimeString()}] ${req.method} ${req.originalUrl}`);
+  next();
 });
+
+app.use('/api/articles', articleRoutes);
+app.use('/api/users', userRoutes);
+app.use('/', mainRoutes);
+
+app.use((req, res) => {
+  res.status(404).json({ error: 'Route introuvable.' });
+});
+
+app.use((err, req, res, next) => {
+  if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+    return res.status(400).json({
+      error: 'Le corps de la requête doit être un JSON valide.',
+    });
+  }
+
+  console.error(err);
+  return res.status(500).json({ error: 'Erreur interne du serveur.' });
+});
+
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Serveur modulaire en écoute sur http://localhost:${PORT}`);
+  });
+}
+
+module.exports = app;
 ```
 
-**Résultat réel observé :** statut `200`, tableau de trois objets.
+### 5.2 `controllers/articleController.js`
 
-> 📷 **Capture à insérer :** `docs/captures/semaine-2/02-get-users.png`
-> Description : liste des trois utilisateurs dans Postman.
+Le contrôleur contient les données et les cinq opérations du CRUD :
 
-### 4.3 Route `GET /api/users/:id`
+- `getAllArticles` : liste avec filtre optionnel `?author=` ;
+- `getArticleById` : recherche avec `find()` et 404 si absent ;
+- `createArticle` : validation de `title` et `author`, statut 201 ;
+- `updateArticle` : `findIndex()` puis mise à jour, statut 200 ou 404 ;
+- `deleteArticle` : `some()` puis `filter()`, statut 200 ou 404.
 
-L'identifiant est récupéré avec `req.params.id`. Il arrive sous forme de texte, donc on le convertit avec `Number()` avant de le comparer aux identifiants numériques.
+Extrait de la mise à jour :
 
 ```js
-app.get('/api/users/:id', (req, res) => {
+const updateArticle = (req, res) => {
+  const id = Number(req.params.id);
+  const { title, author } = req.body ?? {};
+  const index = articles.findIndex((article) => article.id === id);
+
+  if (index === -1) {
+    return res.status(404).json({ error: `Article ${id} introuvable` });
+  }
+
+  if (title) articles[index].title = title;
+  if (author) articles[index].author = author;
+
+  return res.status(200).json({ message: 'Article mis à jour', article: articles[index] });
+};
+```
+
+Extrait de la suppression :
+
+```js
+const deleteArticle = (req, res) => {
+  const id = Number(req.params.id);
+  const articleExiste = articles.some((article) => article.id === id);
+
+  if (!articleExiste) {
+    return res
+      .status(404)
+      .json({ error: `Impossible de supprimer : article ${id} introuvable` });
+  }
+
+  articles = articles.filter((article) => article.id !== id);
+
+  return res.status(200).json({ message: `Article ${id} supprimé avec succès` });
+};
+```
+
+### 5.3 `routes/articleRoutes.js`
+
+Le routeur est monté sur `/api/articles` dans `server.js`. Les chemins sont donc relatifs :
+
+```js
+const express = require('express');
+const router = express.Router();
+const articleController = require('../controllers/articleController');
+
+router.get('/', articleController.getAllArticles);
+router.get('/:id', articleController.getArticleById);
+router.post('/', articleController.createArticle);
+router.put('/:id', articleController.updateArticle);
+router.delete('/:id', articleController.deleteArticle);
+
+module.exports = router;
+```
+
+---
+
+## 6. Gestion des utilisateurs
+
+### 6.1 Données
+
+Le contrôleur contient deux utilisateurs fictifs avec `id`, `name`, `email` et `role` :
+
+```js
+let users = [
+  {
+    id: 1,
+    name: 'Youssef Ben Ali',
+    email: 'youssef.benali@polytechnique.tn',
+    role: 'admin',
+  },
+  {
+    id: 2,
+    name: 'Aya Trabelsi',
+    email: 'aya.trabelsi@polytechnique.tn',
+    role: 'user',
+  },
+];
+```
+
+### 6.2 Fonctions
+
+- `getAllUsers` : renvoie tous les utilisateurs et accepte `?role=admin`. Le filtre `?name=` de la Semaine 2 est conservé.
+- `getUserById` : utilise `find()` et renvoie 404 si l'utilisateur n'existe pas.
+- `createUser` : valide `name` et `email`, attribue un identifiant et renvoie 201.
+- `deleteUser` : vérifie l'existence avec `some()`, supprime avec `filter()` et renvoie 200 ou 404.
+
+### 6.3 Code complet de `controllers/userController.js`
+
+```js
+const { estNonVide, estEmailValide } = require('../utils/validators');
+
+let users = [
+  {
+    id: 1,
+    name: 'Youssef Ben Ali',
+    email: 'youssef.benali@polytechnique.tn',
+    role: 'admin',
+  },
+  {
+    id: 2,
+    name: 'Aya Trabelsi',
+    email: 'aya.trabelsi@polytechnique.tn',
+    role: 'user',
+  },
+];
+
+let prochainUserId = 3;
+
+const getAllUsers = (req, res) => {
+  const { role, name } = req.query;
+  let resultat = users;
+
+  if (role && typeof role === 'string') {
+    resultat = resultat.filter(
+      (utilisateur) => utilisateur.role.toLowerCase() === role.trim().toLowerCase(),
+    );
+  }
+
+  if (name && typeof name === 'string') {
+    resultat = resultat.filter((utilisateur) =>
+      utilisateur.name.toLowerCase().includes(name.trim().toLowerCase()),
+    );
+  }
+
+  res.status(200).json(resultat);
+};
+
+const getUserById = (req, res) => {
   const id = Number(req.params.id);
   const utilisateur = users.find((user) => user.id === id);
 
@@ -124,236 +344,133 @@ app.get('/api/users/:id', (req, res) => {
   }
 
   return res.status(200).json(utilisateur);
-});
-```
+};
 
-**Cas de succès — `GET /api/users/1` :**
+const createUser = (req, res) => {
+  const { name, email, role } = req.body ?? {};
 
-```http
-HTTP/1.1 200 OK
-```
-
-```json
-{
-  "id": 1,
-  "name": "Youssef Ben Ali",
-  "email": "youssef.benali@polytechnique.tn"
-}
-```
-
-**Cas d'erreur — `GET /api/users/999` :**
-
-```http
-HTTP/1.1 404 Not Found
-```
-
-```json
-{
-  "error": "Utilisateur 999 introuvable"
-}
-```
-
-> 📷 **Captures à insérer :**
-> `docs/captures/semaine-2/03-get-user-1.png` (succès)
-> `docs/captures/semaine-2/04-get-user-999.png` (erreur 404)
-
-### 4.4 Bonus — Filtre `GET /api/users?name=Aya`
-
-Le paramètre `name` est lu dans `req.query`. La comparaison est insensible à la casse et accepte une partie du nom, ce qui permet à `?name=Aya` de retrouver « Aya Trabelsi ».
-
-```js
-app.get('/api/users', (req, res) => {
-  const nomRecherche = typeof req.query.name === 'string' ? req.query.name.trim() : '';
-
-  const resultat = nomRecherche
-    ? users.filter((utilisateur) =>
-        utilisateur.name.toLowerCase().includes(nomRecherche.toLowerCase()),
-      )
-    : users;
-
-  res.status(200).json(resultat);
-});
-```
-
-**Résultat réel observé pour `GET /api/users?name=Aya` :**
-
-```json
-[
-  {
-    "id": 2,
-    "name": "Aya Trabelsi",
-    "email": "aya.trabelsi@polytechnique.tn"
-  }
-]
-```
-
-> 📷 **Capture à insérer :** `docs/captures/semaine-2/05-get-users-filter-name.png`
-
-### 4.5 Route `GET /api/articles/:id`
-
-La route utilise `find()` et renvoie un article précis ou une erreur 404.
-
-```js
-app.get('/api/articles/:id', (req, res) => {
-  const id = Number(req.params.id);
-  const article = articles.find((element) => element.id === id);
-
-  if (!article) {
-    return res.status(404).json({ error: `Article ${id} introuvable` });
+  if (!estNonVide(name)) {
+    return res.status(400).json({ error: 'Le nom est obligatoire et ne peut pas être vide.' });
   }
 
-  return res.status(200).json(article);
-});
-```
-
-**Cas de succès — `GET /api/articles/2` :**
-
-```http
-HTTP/1.1 200 OK
-```
-
-```json
-{
-  "id": 2,
-  "title": "Mon premier serveur Express",
-  "author": "Aya"
-}
-```
-
-**Cas d'erreur — `GET /api/articles/99` :**
-
-```http
-HTTP/1.1 404 Not Found
-```
-
-```json
-{
-  "error": "Article 99 introuvable"
-}
-```
-
-> 📷 **Captures à insérer :**
-> `docs/captures/semaine-2/06-get-article-2.png` (succès)
-> `docs/captures/semaine-2/07-get-article-99.png` (erreur 404)
-
-### 4.6 Filtre `GET /api/articles?author=Aya`
-
-Le filtre est appliqué avec `filter()`. L'API renvoie un objet contenant `total` et `articles`.
-
-```js
-app.get('/api/articles', (req, res) => {
-  const auteurRecherche = typeof req.query.author === 'string' ? req.query.author.trim() : '';
-
-  const resultat = auteurRecherche
-    ? articles.filter((article) => article.author.toLowerCase() === auteurRecherche.toLowerCase())
-    : articles;
-
-  res.status(200).json({
-    total: resultat.length,
-    articles: resultat,
-  });
-});
-```
-
-**Résultat réel observé pour `GET /api/articles?author=Aya` :** `total: 2`, avec les articles 2 et 3.
-
-> 📷 **Capture à insérer :** `docs/captures/semaine-2/08-get-articles-filter-author.png`
-
-### 4.7 Route `POST /api/articles`
-
-Le support impose que `title` et `author` soient tous les deux présents. L'identifiant est attribué automatiquement à partir du compteur `prochainId`.
-
-```js
-let prochainId = 4;
-
-app.post('/api/articles', (req, res) => {
-  const { title, author } = req.body ?? {};
-
-  const titreValide = typeof title === 'string' && title.trim() !== '';
-  const auteurValide = typeof author === 'string' && author.trim() !== '';
-
-  if (!titreValide || !auteurValide) {
-    return res.status(400).json({
-      error: "Le titre et l'auteur sont obligatoires.",
-    });
+  if (!estEmailValide(email)) {
+    return res
+      .status(400)
+      .json({ error: "L'email est invalide : il doit contenir '@' et '.'." });
   }
 
-  const nouvelArticle = {
-    id: prochainId,
-    title: title.trim(),
-    author: author.trim(),
+  const roleFinal = estNonVide(role) ? role.trim() : 'user';
+  const nouvelUtilisateur = {
+    id: prochainUserId,
+    name: name.trim(),
+    email: email.trim(),
+    role: roleFinal,
   };
 
-  prochainId += 1;
-  articles.push(nouvelArticle);
+  prochainUserId += 1;
+  users.push(nouvelUtilisateur);
 
-  return res.status(201).json({
-    message: 'Article créé',
-    article: nouvelArticle,
-  });
-});
-```
+  return res.status(201).json({ message: 'Utilisateur créé', user: nouvelUtilisateur });
+};
 
-**Cas de succès — `POST /api/articles` :**
+const deleteUser = (req, res) => {
+  const id = Number(req.params.id);
+  const utilisateurExiste = users.some((user) => user.id === id);
 
-Corps envoyé :
-
-```json
-{
-  "title": "Mon premier article MERN",
-  "author": "Youssef"
-}
-```
-
-Réponse réelle :
-
-```http
-HTTP/1.1 201 Created
-```
-
-```json
-{
-  "message": "Article créé",
-  "article": {
-    "id": 4,
-    "title": "Mon premier article MERN",
-    "author": "Youssef"
+  if (!utilisateurExiste) {
+    return res.status(404).json({ error: `Utilisateur ${id} introuvable` });
   }
-}
+
+  users = users.filter((user) => user.id !== id);
+
+  return res.status(200).json({ message: `Utilisateur ${id} supprimé avec succès` });
+};
+
+module.exports = {
+  getAllUsers,
+  getUserById,
+  createUser,
+  deleteUser,
+};
 ```
 
-L'article créé est bien accessible avec `GET /api/articles/4` (statut `200`).
-
-**Cas d'erreur — auteur manquant :** statut `400`, message `Le titre et l'auteur sont obligatoires.`
-
-> 📷 **Captures à insérer :**
-> `docs/captures/semaine-2/09-post-article-success.png`
-> `docs/captures/semaine-2/10-post-article-error.png`
-
-### 4.8 Route `POST /contact`
-
-La route vérifie que `email` et `message` sont présents et non vides. Le message de confirmation reprend exactement celui demandé dans le support.
+### 6.4 Code complet de `routes/userRoutes.js`
 
 ```js
-app.post('/contact', (req, res) => {
-  const { email, message } = req.body ?? {};
+const express = require('express');
+const router = express.Router();
+const userController = require('../controllers/userController');
 
-  const emailValide = typeof email === 'string' && email.trim() !== '';
-  const messageValide = typeof message === 'string' && message.trim() !== '';
+router.get('/', userController.getAllUsers);
+router.get('/:id', userController.getUserById);
+router.post('/', userController.createUser);
+router.delete('/:id', userController.deleteUser);
 
-  if (!emailValide || !messageValide) {
-    return res.status(400).json({
-      error: 'Les champs "email" et "message" sont obligatoires et ne peuvent pas être vides.',
-    });
-  }
-
-  return res.status(200).json({
-    message: 'Merci, votre message a bien été reçu',
-  });
-});
+module.exports = router;
 ```
 
-**Cas de succès — `POST /contact` :**
+---
+
+## 7. Module de validation réutilisable
+
+`utils/validators.js` centralise les contrôles pour éviter de répéter la validation dans chaque contrôleur.
+
+```js
+const estNonVide = (chaine) => typeof chaine === 'string' && chaine.trim().length > 0;
+
+const estEmailValide = (email) =>
+  typeof email === 'string' && email.includes('@') && email.includes('.');
+
+module.exports = { estNonVide, estEmailValide };
+```
+
+Utilisation dans `createUser` :
+
+```js
+const { estNonVide, estEmailValide } = require('../utils/validators');
+
+if (!estNonVide(name)) {
+  return res.status(400).json({ error: 'Le nom est obligatoire et ne peut pas être vide.' });
+}
+
+if (!estEmailValide(email)) {
+  return res.status(400).json({
+    error: "L'email est invalide : il doit contenir '@' et '.'.",
+  });
+}
+```
+
+Avantages :
+
+- une seule définition de la règle de validation ;
+- réutilisation dans plusieurs contrôleurs ;
+- tests et maintenance plus simples ;
+- messages d'erreur cohérents.
+
+---
+
+## 8. Opérations PUT et DELETE
+
+### 8.1 PUT
+
+`PUT /api/articles/:id` met à jour une ressource existante.
+
+Étapes :
+
+1. Convertir l'identifiant avec `Number()`.
+2. Chercher l'indice avec `findIndex()`.
+3. Si l'indice vaut `-1`, renvoyer 404.
+4. Mettre à jour les champs fournis.
+5. Renvoyer l'article modifié avec le statut 200.
+
+Exemple réellement exécuté :
+
+```http
+PUT /api/articles/2
+Content-Type: application/json
+
+{ "title": "Express et Architecture SoC Maîtrisés" }
+```
 
 ```http
 HTTP/1.1 200 OK
@@ -361,94 +478,50 @@ HTTP/1.1 200 OK
 
 ```json
 {
-  "message": "Merci, votre message a bien été reçu"
+  "message": "Article mis à jour",
+  "article": {
+    "id": 2,
+    "title": "Express et Architecture SoC Maîtrisés",
+    "author": "Aya"
+  }
 }
 ```
 
-**Cas d'erreur — email manquant :** statut `400` avec un message explicite.
+### 8.2 DELETE
 
-> 📷 **Captures à insérer :**
-> `docs/captures/semaine-2/11-post-contact-success.png`
-> `docs/captures/semaine-2/12-post-contact-error.png`
+`DELETE /api/articles/:id` supprime une ressource existante.
 
----
+Étapes :
 
-## 5. Exercice 2 — Notions JavaScript de la séance
+1. Convertir l'identifiant avec `Number()`.
+2. Vérifier l'existence avec `some()`.
+3. Si absent, renvoyer 404.
+4. Créer un nouveau tableau sans l'élément avec `filter()`.
+5. Renvoyer une confirmation 200.
 
-Le code a été ajouté dans `exercices_js.js` sans supprimer les exercices de la Semaine 1.
+Exemple réellement exécuté :
 
-```js
-const produits = [
-  { nom: 'Clavier', prix: 45 },
-  { nom: 'Écran', prix: 320 },
-  { nom: 'Souris', prix: 25 },
-];
-
-// 1. Déstructuration du premier produit
-const { nom: nomPremierProduit, prix: prixPremierProduit } = produits[0];
-console.log(nomPremierProduit, prixPremierProduit);
-
-// 2. find() : retrouver la souris
-const souris = produits.find((produit) => produit.nom === 'Souris');
-console.log(souris.prix);
-
-// 3. filter() : garder les produits à moins de 100
-const produitsAbordables = produits.filter((produit) => produit.prix < 100);
-console.log(produitsAbordables);
-
-// 4. Fonction fléchée avec remise de 10 %
-const avecRemise = (prix) => prix - prix * 0.1;
-console.log(avecRemise(320));
-
-// Bonus : map() sur les noms
-const nomsProduitsEnMajuscules = produits.map((produit) => produit.nom.toUpperCase());
-console.log('Bonus map :', nomsProduitsEnMajuscules);
+```http
+DELETE /api/articles/1
 ```
 
-**Sortie réelle observée :**
-
-```text
---- Exercice 2 (PDF) : produits ---
-Clavier 45
-25
-[ { nom: 'Clavier', prix: 45 }, { nom: 'Souris', prix: 25 } ]
-288
-Bonus map : [ 'CLAVIER', 'ÉCRAN', 'SOURIS' ]
+```http
+HTTP/1.1 200 OK
 ```
 
-Les quatre sorties demandées sont conformes :
+```json
+{
+  "message": "Article 1 supprimé avec succès"
+}
+```
 
-- `Clavier 45` : déstructuration du premier produit ;
-- `25` : prix de la souris trouvée avec `find()` ;
-- tableau des produits à moins de 100 ;
-- `288` : `320 - 10 %`.
-
----
-
-## 6. Technologies et méthodes utilisées
-
-| Élément | Utilisation |
-| ------- | ----------- |
-| Express.js | Déclaration des routes GET et POST |
-| `req.params` | Lecture des identifiants `/api/articles/:id` et `/api/users/:id` |
-| `req.query` | Lecture des filtres `?author=` et `?name=` |
-| `req.body` | Lecture du JSON envoyé en POST |
-| `express.json()` | Conversion du corps JSON en objet JavaScript |
-| `Number()` | Conversion des identifiants d'URL en nombres |
-| `find()` | Recherche d'un article ou d'un utilisateur unique |
-| `filter()` | Sélection de plusieurs articles, utilisateurs ou produits |
-| `map()` | Transformation des noms en majuscules |
-| Déstructuration | Extraction de `title`, `author`, `email`, `message`, `nom`, `prix` |
-| Fonctions fléchées | Callbacks des routes et fonction `avecRemise` |
-| `async/await` | Exercice conservé de la Semaine 1 |
-| `node:test` | Tests automatisés de l'API |
-| Postman | Vérification manuelle et démonstration |
+Une seconde suppression du même identifiant renvoie bien 404.
 
 ---
 
-## 7. Tests réellement exécutés
+## 9. Tests réellement exécutés
 
-### 7.1 Tests automatisés
+### 9.1 Tests automatisés
 
 Commande :
 
@@ -459,139 +532,98 @@ npm test
 Résultat réel :
 
 ```text
-✔ GET / renvoie la page d’accueil HTML
-✔ GET /about renvoie le nom, le développeur, l’institution et la version
-✔ GET /api/users renvoie les trois utilisateurs avec id, name et email
-✔ GET /api/users?name=Aya filtre les utilisateurs par nom
-✔ GET /api/users/1 renvoie l’utilisateur demandé
-✔ GET /api/users/999 renvoie 404 si l’utilisateur est absent
-✔ GET /api/articles renvoie les trois articles initiaux
-✔ GET /api/articles?author=Aya filtre par auteur
-✔ GET /api/articles?author=Omar renvoie une liste vide
-✔ GET /api/articles/2 renvoie l’article demandé
-✔ GET /api/articles/99 renvoie 404 si l’article est absent
-✔ POST /api/articles crée un article avec un identifiant automatique
-✔ GET /api/articles affiche l’article créé
-✔ POST /api/articles refuse un titre ou un auteur manquant
-✔ POST /contact accepte des données valides et renvoie le message exact
-✔ POST /contact refuse un email manquant
-✔ POST /contact refuse un message vide ou composé d’espaces
-✔ POST /contact refuse un JSON mal formé
-✔ une route inconnue renvoie une 404 JSON
-
-ℹ tests 19
-ℹ pass 19
+ℹ tests 30
+ℹ suites 0
+ℹ pass 30
 ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
 ```
 
-### 7.2 Vérifications HTTP manuelles
+Les 30 tests couvrent les routes générales, les articles, les utilisateurs, les validations, les erreurs 404, le JSON mal formé et les routes inconnues.
 
-| Requête | Statut observé | Résultat |
-| ------- | -------------- | -------- |
+### 9.2 Vérifications HTTP avec le serveur démarré
+
+Le serveur a été lancé avec `npm run dev` sur le port `3300` pour éviter un conflit avec le port `3000`.
+
+| Requête | Statut observé | Résultat observé |
+| ------- | -------------- | ---------------- |
+| `GET /` | 200 | message du serveur modulaire |
 | `GET /about` | 200 | nom, développeur, institution, version |
-| `GET /api/users` | 200 | 3 utilisateurs |
-| `GET /api/users?name=Aya` | 200 | 1 utilisateur : Aya Trabelsi |
-| `GET /api/users/1` | 200 | utilisateur 1 |
-| `GET /api/users/999` | 404 | `Utilisateur 999 introuvable` |
-| `GET /api/articles` | 200 | `total: 3` |
-| `GET /api/articles?author=Aya` | 200 | `total: 2` |
+| `GET /api/articles` | 200 | total 3 |
+| `GET /api/articles?author=Aya` | 200 | total 2 |
 | `GET /api/articles/2` | 200 | article 2 |
-| `GET /api/articles/99` | 404 | `Article 99 introuvable` |
-| `POST /api/articles` (valide) | 201 | article id 4 créé |
-| `GET /api/articles/4` | 200 | article créé retrouvé |
-| `POST /api/articles` (sans auteur) | 400 | message de validation |
-| `POST /contact` (valide) | 200 | message de confirmation exact |
-| `POST /contact` (sans email) | 400 | message d'erreur |
+| `POST /api/articles` | 201 | article id 4 créé |
+| `PUT /api/articles/2` | 200 | titre modifié |
+| `PUT /api/articles/99` | 404 | `Article 99 introuvable` |
+| `DELETE /api/articles/1` | 200 | article supprimé |
+| `DELETE /api/articles/99` | 404 | article introuvable |
+| `GET /api/users` | 200 | 2 utilisateurs |
+| `GET /api/users?role=admin` | 200 | 1 administrateur |
+| `GET /api/users/1` | 200 | utilisateur 1 |
+| `POST /api/users` valide | 201 | utilisateur id 3 créé |
+| `POST /api/users` nom vide | 400 | message nom obligatoire |
+| `POST /api/users` email invalide | 400 | message email invalide |
+| `DELETE /api/users/1` | 200 | utilisateur supprimé |
+| `DELETE /api/users/99` | 404 | utilisateur introuvable |
+| `POST /contact` valide | 200 | message de confirmation exact |
+| `POST /contact` sans email | 400 | message de validation |
 
-### 7.3 Prédictions et observations
-
-**Type de `req.params.id` :**
-
-- Prédiction : le `2` de `/api/articles/2` arrive sous forme de texte, `"2"`.
-- Observation : la conversion `Number(req.params.id)` est nécessaire. Sans conversion, `"2" === 2` est faux et l'article ne serait pas trouvé. Le code final renvoie bien l'article 2.
-
-**Prédictions sur les filtres d'articles :**
-
-| URL | Total prédit | Total observé |
-| --- | ------------ | ------------- |
-| `/api/articles` | 3 | 3 |
-| `/api/articles?author=Aya` | 2 | 2 |
-| `/api/articles?author=Omar` | 0 | 0 |
-
-**Prédictions sur les statuts HTTP :**
-
-| Requête | Statut prédit | Statut observé |
-| ------- | ------------- | -------------- |
-| `GET /api/articles` | 200 | 200 |
-| `POST /api/articles` (valide) | 201 | 201 |
-| `GET /api/articles/4` | 200 | 200 |
-| `POST /api/articles` (sans auteur) | 400 | 400 |
-| `GET /api/articles/99` | 404 | 404 |
-
-Aucun écart n'a été constaté entre les prédictions et les résultats observés.
+Aucun écart n'a été constaté entre les résultats attendus et les résultats observés.
 
 ---
 
-## 8. Difficultés rencontrées et solutions
+## 10. Captures d'écran Postman à réaliser
+
+Les captures doivent être enregistrées dans `docs/captures/semaine-3/`. Elles n'ont pas été fabriquées.
+
+### Captures demandées par le PDF
+
+| Fichier | Requête | Cas |
+| ------- | ------- | --- |
+| `01-put-article-2.png` | `PUT /api/articles/2` | succès 200 |
+| `02-put-article-404.png` | `PUT /api/articles/99` | erreur 404 |
+| `03-delete-article-1.png` | `DELETE /api/articles/1` | succès 200 |
+| `04-get-users.png` | `GET /api/users` | liste complète |
+| `05-post-user-201.png` | `POST /api/users` | création valide 201 |
+| `06-post-user-email-400.png` | `POST /api/users` | email invalide 400 |
+
+### Captures complémentaires conseillées
+
+- `GET /api/articles`
+- `GET /api/articles?author=Aya`
+- `GET /api/users?role=admin`
+- `DELETE /api/users/1`
+- `DELETE /api/users/99` (404)
+
+---
+
+## 11. Difficultés rencontrées et solutions
 
 | Difficulté | Solution |
 | ---------- | -------- |
-| Aucun PDF `S2_Seance_Interactive.pdf` dans le projet | Le PDF `S1_Seance_Interactive.pdf` a été utilisé comme support, conformément à la consigne de l'étudiant, avec une note explicite dans le README et le compte-rendu. |
-| Nom de branche `Semaine 2` refusé par Git | Git interdit les espaces dans les références. La branche a été nommée `Semaine-2`. |
-| `?name=Aya` ne correspond pas au nom complet « Aya Trabelsi » | Le filtre utilise une comparaison insensible à la casse avec `includes()` pour accepter une partie du nom. |
-| Le message de `POST /contact` de la Semaine 1 différait du PDF | Le message exact demandé a été appliqué et les tests ont été mis à jour. |
-| `POST /api/articles` acceptait un auteur absent en Semaine 1 | La validation exige désormais `title` et `author`, conformément au support de la séance. |
-| Les captures Postman ne peuvent pas être générées automatiquement | Les réponses HTTP réelles sont documentées sous forme de texte et des emplacements précis sont prévus pour les captures. Aucune capture n'a été inventée. |
+| Le nom de branche demandé `Semaine 3` contient un espace | Git interdit les espaces dans les références. La branche a été nommée `Semaine-3`. |
+| Le serveur monolithique contenait aussi `/about` et `/contact` | Ces routes ont été déplacées dans `mainController.js` et `mainRoutes.js` pour respecter SoC sans supprimer les fonctionnalités. |
+| Le PDF demande une route d'accueil JSON | `GET /` renvoie maintenant le message JSON demandé, au lieu de l'ancienne page HTML. Les autres routes sont conservées. |
+| Le PDF demande deux utilisateurs, la Semaine 2 en avait trois | Le tableau a été ramené à deux utilisateurs avec un champ `role`. Le filtre `?name=` de la Semaine 2 reste disponible. |
+| Les données sont en mémoire et disparaissent au redémarrage | C'est le comportement attendu à cette séance. La persistance MongoDB sera ajoutée plus tard. |
+| Les captures Postman ne peuvent pas être générées automatiquement | Les résultats réels sont documentés et les emplacements des captures sont fournis. Aucune capture n'a été inventée. |
 
 ---
 
-## 9. Captures d'écran à ajouter
+## 12. Conclusion
 
-Les captures doivent être enregistrées dans `docs/captures/semaine-2/`. La liste et les noms attendus sont détaillés dans `docs/captures/semaine-2/README.md`.
+La Semaine 3 est complète :
 
-Captures minimales demandées par le support :
+- l'API est refactorisée en architecture SoC ;
+- les routeurs Articles et Users sont montés dans `server.js` ;
+- le CRUD des articles inclut désormais `PUT` et `DELETE` ;
+- le domaine Users dispose de la liste, du filtre par rôle, de la lecture, de la création et de la suppression ;
+- `utils/validators.js` centralise la validation ;
+- les 30 tests automatisés passent ;
+- les tests HTTP réels ont confirmé les statuts et les réponses ;
+- la collection Postman est fournie dans `postman/` ;
+- le travail est isolé sur la branche `Semaine-3` sans écraser les semaines précédentes.
 
-- `GET /about` ;
-- `GET /api/users` ;
-- `GET /api/users/1` et `GET /api/users/999` ;
-- `GET /api/users?name=Aya` ;
-- `GET /api/articles?author=Aya` ;
-- `GET /api/articles/2` et `GET /api/articles/99` ;
-- `POST /api/articles` cas valide et cas d'erreur ;
-- `POST /contact` cas valide et cas d'erreur.
-
-> Aucune capture d'écran n'a été fabriquée ou simulée dans ce compte-rendu. Les résultats ci-dessus proviennent de tests réels exécutés dans le terminal.
-
----
-
-## 10. Conclusion
-
-La Semaine 2 est complète :
-
-- les routes de la Semaine 1 sont conservées ;
-- l'API lit désormais les identifiants, les filtres et les corps JSON ;
-- les erreurs `400` et `404` sont gérées avec des messages JSON ;
-- les exercices JavaScript du PDF produisent les sorties attendues ;
-- 19 tests automatisés passent ;
-- la collection Postman et la documentation sont à jour ;
-- le travail est isolé sur la branche `Semaine-2` sans écraser l'historique de la Semaine 1.
-
-Les données restant en mémoire, la prochaine étape logique sera leur persistance avec MongoDB et Mongoose.
-
----
-
-## Annexe — Commandes utiles
-
-```bash
-npm install        # installer les dépendances
-npm run dev        # lancer le serveur avec nodemon
-npm start          # lancer le serveur simplement
-npm run exercices  # exécuter les exercices JavaScript
-npm test           # lancer les 19 tests automatisés
-```
-
-```bash
-git switch Semaine-2
-git status
-git log --oneline --decorate
-```
+Les prochaines étapes consisteront à remplacer les tableaux en mémoire par MongoDB et Mongoose, sans modifier l'architecture des routes.

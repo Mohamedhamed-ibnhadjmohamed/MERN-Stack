@@ -1,32 +1,35 @@
-# API Blog MERN — TP Semaines 1 et 2
+# API Blog MERN — TP Semaine 3
 
 Travaux pratiques du cours **MERN Stack** de l'École Polytechnique de Sousse.
 
-Ce dépôt contient une API Express pédagogique construite progressivement :
+Ce projet est la continuité des Semaines 1 et 2. La Semaine 3 refactorise l'API selon l'architecture **SoC (Separation of Concerns)** :
 
-- **Semaine 1** : fondations du back-end, premier serveur Express, routes GET/POST, `express.json()`, validation et exercices JavaScript modernes.
-- **Semaine 2** : extension de l'API avec les routes par identifiant, les filtres `req.query`, la validation complète des articles et les exercices JavaScript du support.
+- `server.js` : configuration Express, middlewares globaux et montage des routeurs ;
+- `routes/` : aiguillage des URL vers les contrôleurs ;
+- `controllers/` : logique métier et réponses JSON ;
+- `utils/` : fonctions réutilisables, notamment la validation.
 
-> **Remarque sur la numérotation :** le support fourni pour cette séance s'intitule `S1_Seance_Interactive.pdf` (« Séance 1 : mon premier serveur Express »). Il est utilisé comme support de la Semaine 2 conformément à la consigne de l'étudiant, en raison du décalage de numérotation des documents. Aucun PDF nommé `S2_Seance_Interactive.pdf` n'était présent dans le dossier du projet.
+Le CRUD des articles est complété avec **PUT** et **DELETE**, et le domaine **Users** est ajouté avec deux utilisateurs, un filtre par rôle et une validation réutilisable.
 
 ## Objectifs
 
-- Consolider la création d'un serveur Express avec Node.js.
-- Lire les paramètres d'URL (`req.params`), les filtres (`req.query`) et le corps JSON (`req.body`).
-- Renvoyer les bons codes HTTP : `200`, `201`, `400`, `404`.
-- Utiliser `find()`, `filter()`, la déstructuration et les fonctions fléchées.
-- Tester les routes avec Postman et avec des tests automatisés Node.js.
-- Conserver un historique Git propre par semaine.
+- Comprendre les limites d'un serveur monolithique.
+- Découper une application Express en routes, contrôleurs et utilitaires.
+- Utiliser `express.Router()` et `module.exports`.
+- Implémenter les opérations CRUD : `GET`, `POST`, `PUT`, `DELETE`.
+- Utiliser `find`, `findIndex`, `filter` et `some`.
+- Créer un module de validation réutilisable.
+- Tester les routes avec Postman et avec `node:test`.
 
 ## Technologies utilisées
 
 | Technologie | Rôle |
 | ----------- | ---- |
 | Node.js | Exécution du JavaScript côté serveur |
-| Express.js | Création de l'API REST |
-| JavaScript ES6+ | Déstructuration, fonctions fléchées, `find`, `filter`, `map` |
-| `node:test` + `fetch` | Tests automatisés des routes |
-| Postman | Tests manuels et collection de requêtes |
+| Express.js | Création de l'API REST et des routeurs |
+| JavaScript ES6+ | Fonctions fléchées, déstructuration, méthodes de tableaux |
+| `node:test` + `fetch` | Tests automatisés |
+| Postman | Tests manuels et captures d'écran |
 | nodemon | Rechargement automatique en développement |
 | Git / GitHub | Versionnement et publication |
 
@@ -34,8 +37,8 @@ Ce dépôt contient une API Express pédagogique construite progressivement :
 
 - Node.js LTS (testé avec Node.js **26.10.0**)
 - npm (testé avec npm **11.15.0**)
-- Postman, Thunder Client ou `curl` pour tester l'API
-- Git pour le versionnement
+- Postman, Thunder Client ou `curl`
+- Git
 
 ## Installation
 
@@ -43,228 +46,221 @@ Ce dépôt contient une API Express pédagogique construite progressivement :
 npm install
 ```
 
-## Configuration
-
-Le serveur écoute par défaut sur le port `3000`. Il est possible de le changer avec la variable d'environnement `PORT` :
-
-```bash
-# PowerShell
-$env:PORT=4000; npm start
-```
-
-```bash
-# Bash
-PORT=4000 npm start
-```
-
-Aucune variable secrète n'est nécessaire pour cette séance. Le fichier `.gitignore` exclut `node_modules/`, les fichiers `.env`, les journaux et la couverture de tests.
-
-## Commandes d'exécution
+## Démarrage
 
 ```bash
 npm start          # démarrage simple
 npm run dev        # démarrage avec nodemon
-npm run exercices  # exécution des exercices JavaScript
-npm test           # tests automatisés des routes
+npm run exercices  # exercices JavaScript des semaines précédentes
+npm test           # tests automatisés
 ```
 
-## Fonctionnalités réalisées
+Le serveur écoute par défaut sur `http://localhost:3000`. Le port peut être changé avec `PORT` :
 
-### Semaine 1 — conservée
+```bash
+# PowerShell
+$env:PORT=4000; npm run dev
+```
 
-- `GET /` : page d'accueil HTML.
-- `GET /about` : informations sur l'application.
-- `GET /api/users` : liste des utilisateurs fictifs.
-- `GET /api/articles` : liste des articles.
-- `POST /api/articles` : création d'un article.
-- `POST /contact` : réception et validation d'un message.
-- Middleware `express.json()` et journalisation des requêtes.
-- Gestion du JSON mal formé et des routes inconnues.
+## Architecture du projet
 
-### Semaine 2 — ajoutée
-
-- `GET /api/articles/:id` : récupération d'un article par identifiant, avec `404` s'il est absent.
-- `GET /api/articles?author=Aya` : filtrage des articles par auteur.
-- `GET /api/users/:id` : récupération d'un utilisateur par identifiant, avec `404` s'il est absent.
-- `GET /api/users?name=Aya` : filtrage des utilisateurs par nom (bonus).
-- `POST /api/articles` : `title` **et** `author` obligatoires, identifiant attribué automatiquement.
-- `POST /contact` : message de confirmation exact demandé par le PDF.
-- Exercices JavaScript du PDF : déstructuration, `find`, `filter`, fonction fléchée de remise, bonus `map`.
-- 19 tests automatisés et collection Postman mise à jour.
+```text
+.
+├── server.js                       # Configuration Express et montage des routeurs
+├── controllers/
+│   ├── articleController.js        # Logique métier des articles
+│   ├── userController.js           # Logique métier des utilisateurs
+│   └── mainController.js           # Accueil, /about et /contact conservés
+├── routes/
+│   ├── articleRoutes.js            # Routes /api/articles
+│   ├── userRoutes.js               # Routes /api/users
+│   └── mainRoutes.js               # Routes générales
+├── utils/
+│   └── validators.js               # estNonVide et estEmailValide
+├── tests/
+│   └── api.test.js                 # 30 tests automatisés
+├── postman/
+│   └── api-blog-mern-semaine-3.postman_collection.json
+├── docs/
+│   ├── compte-rendu.md             # Compte-rendu de la Semaine 3
+│   ├── compte-rendu-semaine-1.md   # Archive Semaine 1
+│   ├── compte-rendu-semaine-2.md   # Archive Semaine 2
+│   └── captures/
+│       ├── README.md
+│       ├── semaine-2/
+│       └── semaine-3/
+├── exercices_js.js
+├── package.json
+├── package-lock.json
+├── .gitignore
+└── README.md
+```
 
 ## Routes de l'API
 
+### Routes générales
+
 | Méthode | Route | Description | Statut |
 | ------- | ----- | ----------- | ------ |
-| GET | `/` | Page d'accueil HTML | 200 |
-| GET | `/about` | Nom de l'application, développeur, institution, version | 200 |
-| GET | `/api/users` | Liste des trois utilisateurs | 200 |
-| GET | `/api/users?name=Aya` | Filtre les utilisateurs par nom | 200 |
-| GET | `/api/users/:id` | Un utilisateur par identifiant | 200 / 404 |
-| GET | `/api/articles` | Liste des articles | 200 |
-| GET | `/api/articles?author=Aya` | Filtre les articles par auteur | 200 |
-| GET | `/api/articles/:id` | Un article par identifiant | 200 / 404 |
-| POST | `/api/articles` | Création d'un article (`title`, `author`) | 201 / 400 |
-| POST | `/contact` | Envoi d'un message (`email`, `message`) | 200 / 400 |
+| GET | `/` | Confirmation du serveur modulaire | 200 |
+| GET | `/about` | Métadonnées de l'application | 200 |
+| POST | `/contact` | Validation d'un message de contact | 200 / 400 |
 
-### Exemples de requêtes
+### Articles
+
+| Méthode | Route | Description | Statut |
+| ------- | ----- | ----------- | ------ |
+| GET | `/api/articles` | Liste des articles, filtre `?author=` | 200 |
+| GET | `/api/articles/:id` | Article par identifiant | 200 / 404 |
+| POST | `/api/articles` | Création (`title`, `author`) | 201 / 400 |
+| PUT | `/api/articles/:id` | Mise à jour partielle ou totale | 200 / 404 |
+| DELETE | `/api/articles/:id` | Suppression | 200 / 404 |
+
+### Utilisateurs
+
+| Méthode | Route | Description | Statut |
+| ------- | ----- | ----------- | ------ |
+| GET | `/api/users` | Liste des utilisateurs, filtres `?role=` et `?name=` | 200 |
+| GET | `/api/users/:id` | Utilisateur par identifiant | 200 / 404 |
+| POST | `/api/users` | Création (`name`, `email`, `role` optionnel) | 201 / 400 |
+| DELETE | `/api/users/:id` | Suppression | 200 / 404 |
+
+## Exemples de requêtes
+
+### Articles
 
 ```bash
-curl.exe http://localhost:3000/about
-curl.exe http://localhost:3000/api/users
-curl.exe "http://localhost:3000/api/users?name=Aya"
-curl.exe http://localhost:3000/api/users/1
 curl.exe http://localhost:3000/api/articles
 curl.exe "http://localhost:3000/api/articles?author=Aya"
 curl.exe http://localhost:3000/api/articles/2
-
-curl.exe -X POST http://localhost:3000/api/articles -H "Content-Type: application/json" -d "{\"title\":\"Mon premier article MERN\",\"author\":\"Youssef\"}"
-
-curl.exe -X POST http://localhost:3000/contact -H "Content-Type: application/json" -d "{\"email\":\"student@example.com\",\"message\":\"Bonjour, ceci est un test.\"}"
 ```
 
-Réponse de `GET /about` :
-
-```json
-{
-  "name": "API Blog MERN",
-  "developer": "Mohamedhamed Ibnhadjmohamed",
-  "institution": "École Polytechnique de Sousse",
-  "version": "1.0.0"
-}
-```
-
-Réponse de `GET /api/users?name=Aya` :
-
-```json
-[
-  {
-    "id": 2,
-    "name": "Aya Trabelsi",
-    "email": "aya.trabelsi@polytechnique.tn"
-  }
-]
-```
-
-Réponse de `POST /contact` avec des données valides :
-
-```json
-{
-  "message": "Merci, votre message a bien été reçu"
-}
-```
-
-Réponse d'un article introuvable (`GET /api/articles/99`) :
-
-```json
-{
-  "error": "Article 99 introuvable"
-}
-```
-
-Réponse de `POST /api/articles` si `author` manque :
-
-```json
-{
-  "error": "Le titre et l'auteur sont obligatoires."
-}
-```
-
-## Exercices JavaScript modernes
-
-Le fichier `exercices_js.js` conserve les exercices de la Semaine 1 et ajoute l'exercice 2 du PDF de la séance :
-
-1. **Déstructuration** : extraction de `nom` et `role`, renommage en `statut`, valeur par défaut.
-2. **Spread et immutabilité** : enrichissement d'un tableau sans modifier l'original.
-3. **Méthodes de tableaux** : `filter()` pour les notes ≥ 15, puis `map()` pour les noms en majuscules.
-4. **Exercice 2 du PDF** :
-   - déstructuration du premier produit ;
-   - `find()` pour retrouver la « Souris » ;
-   - `filter()` pour les produits à moins de 100 ;
-   - fonction fléchée `avecRemise()` pour appliquer 10 % de remise ;
-   - bonus `map()` sur les noms de produits.
-5. **Asynchronisme** : fonction `async/await` avec attente simulée et gestion d'erreurs `try/catch`.
-
-Extrait de sortie attendue pour l'exercice 2 :
-
-```text
-Clavier 45
-25
-[ { nom: 'Clavier', prix: 45 }, { nom: 'Souris', prix: 25 } ]
-288
-```
-
-Exécution :
+Création :
 
 ```bash
-npm run exercices
-# ou
-node exercices_js.js
+curl.exe -X POST http://localhost:3000/api/articles ^
+  -H "Content-Type: application/json" ^
+  -d "{\"title\":\"Article créé avec Postman\",\"author\":\"Youssef\"}"
 ```
 
-## Tests automatisés
+Mise à jour :
 
-Les routes sont vérifiées avec le lanceur de tests intégré à Node.js (`node:test`) et `fetch` :
+```bash
+curl.exe -X PUT http://localhost:3000/api/articles/2 ^
+  -H "Content-Type: application/json" ^
+  -d "{\"title\":\"Express et Architecture SoC Maîtrisés\"}"
+```
+
+Suppression :
+
+```bash
+curl.exe -X DELETE http://localhost:3000/api/articles/1
+```
+
+### Utilisateurs
+
+```bash
+curl.exe http://localhost:3000/api/users
+curl.exe "http://localhost:3000/api/users?role=admin"
+curl.exe http://localhost:3000/api/users/1
+```
+
+Création valide :
+
+```bash
+curl.exe -X POST http://localhost:3000/api/users ^
+  -H "Content-Type: application/json" ^
+  -d "{\"name\":\"Sami Ben Ahmed\",\"email\":\"sami.benahmed@example.com\",\"role\":\"user\"}"
+```
+
+Réponse :
+
+```json
+{
+  "message": "Utilisateur créé",
+  "user": {
+    "id": 3,
+    "name": "Sami Ben Ahmed",
+    "email": "sami.benahmed@example.com",
+    "role": "user"
+  }
+}
+```
+
+Erreur de validation :
+
+```bash
+curl.exe -X POST http://localhost:3000/api/users ^
+  -H "Content-Type: application/json" ^
+  -d "{\"name\":\"Test\",\"email\":\"email-invalide\"}"
+```
+
+```json
+{
+  "error": "L'email est invalide : il doit contenir '@' et '.'."
+}
+```
+
+Suppression :
+
+```bash
+curl.exe -X DELETE http://localhost:3000/api/users/1
+```
+
+## Module de validation
+
+`utils/validators.js` expose deux fonctions :
+
+```js
+const estNonVide = (chaine) => typeof chaine === 'string' && chaine.trim().length > 0;
+
+const estEmailValide = (email) =>
+  typeof email === 'string' && email.includes('@') && email.includes('.');
+```
+
+Elles sont utilisées dans `userController.js` pour renvoyer une erreur `400` explicite si le nom est vide ou si l'email est invalide.
+
+## Tests automatisés
 
 ```bash
 npm test
 ```
 
-Les 19 tests couvrent :
+Résultat de la dernière exécution : **30 tests réussis, 0 échec**.
 
-- les routes `GET /`, `/about`, `/api/users`, `/api/articles` ;
-- les filtres `?name=` et `?author=` ;
-- les routes `/api/users/:id` et `/api/articles/:id`, cas valides et 404 ;
-- la création d'article, cas valide et champs manquants ;
-- la route `POST /contact`, cas valide, email manquant, message vide et JSON mal formé ;
-- la réponse 404 pour une route inconnue.
+Les tests couvrent :
 
-Résultat obtenu lors de la dernière exécution : **19 tests réussis, 0 échec**.
-
-## Structure du projet
-
-```text
-.
-├── server.js                              # Serveur Express et routes de l'API
-├── exercices_js.js                        # Exercices JavaScript des semaines 1 et 2
-├── package.json
-├── package-lock.json
-├── .gitignore
-├── README.md
-├── docs/
-│   ├── compte-rendu.md                    # Compte-rendu de la Semaine 2
-│   ├── compte-rendu-semaine-1.md          # Compte-rendu conservé de la Semaine 1
-│   ├── captures/
-│   │   ├── README.md                      # Captures Postman de la Semaine 1
-│   │   └── semaine-2/
-│   │       └── README.md                  # Captures à réaliser pour la Semaine 2
-│   └── postman/
-│       └── api-blog-mern.postman_collection.json
-└── tests/
-    └── api.test.js
-```
+- le serveur modulaire et la route d'accueil ;
+- les articles : liste, filtre, lecture par id, création, mise à jour, suppression et erreurs 404 ;
+- les utilisateurs : liste, filtre par rôle, lecture, création valide, nom vide, email invalide, suppression et erreurs 404 ;
+- les routes générales `/about` et `/contact` ;
+- le JSON mal formé et les routes inconnues.
 
 ## Tester avec Postman
 
-1. Ouvrir Postman.
-2. Importer `docs/postman/api-blog-mern.postman_collection.json`.
-3. Vérifier la variable de collection `baseUrl` (`http://localhost:3000`).
-4. Lancer le serveur avec `npm run dev`.
-5. Exécuter les requêtes des dossiers « Routes de base » et « Exercice 1 - Nouvelles routes ».
-6. Enregistrer les captures d'écran dans `docs/captures/semaine-2/`.
+1. Lancer le serveur : `npm run dev`.
+2. Importer `postman/api-blog-mern-semaine-3.postman_collection.json`.
+3. Vérifier la variable `baseUrl` (`http://localhost:3000`).
+4. Exécuter les dossiers **Articles** puis **Users**.
 
-La collection contient des assertions automatiques sur les statuts et les champs importants.
+La collection contient des assertions sur les statuts et les champs importants. Les données étant en mémoire, il est conseillé de redémarrer le serveur avant une nouvelle exécution complète de la collection.
+
+Les captures d'écran à réaliser sont listées dans `docs/captures/semaine-3/README.md`.
+
+## Données en mémoire
+
+Les articles et les utilisateurs sont stockés dans des tableaux JavaScript. Ils sont réinitialisés à chaque redémarrage du serveur. La persistance MongoDB sera ajoutée dans une séance ultérieure.
 
 ## Branches Git
 
 - `Semaine-1` : travail de la Semaine 1, conservé.
-- `Semaine-2` : extension de l'API et exercices de la Semaine 2.
+- `Semaine-2` : travail de la Semaine 2, conservé.
+- `Semaine-3` : architecture SoC, CRUD PUT/DELETE, utilisateurs et validators.
 
-> Git interdit les espaces dans les noms de branches : la branche demandée `Semaine 2` est donc nommée **`Semaine-2`**.
+> Git interdit les espaces dans les noms de branches. La branche demandée « Semaine 3 » est donc nommée **`Semaine-3`**.
 
-## Remarques
+## Comptes-rendus
 
-- Les données (articles et utilisateurs) sont stockées en mémoire : elles sont réinitialisées à chaque redémarrage du serveur.
-- Aucune base de données n'est utilisée à ce stade ; MongoDB sera introduit dans une séance ultérieure.
-- `server.js` exporte l'application Express pour permettre les tests sans occuper le port `3000`.
-- Le nom du développeur dans `/about` peut être modifié via la constante `DEVELOPER_NAME` dans `server.js`.
+- `docs/compte-rendu.md` : compte-rendu de la Semaine 3.
+- `docs/compte-rendu-semaine-1.md` : archive de la Semaine 1.
+- `docs/compte-rendu-semaine-2.md` : archive de la Semaine 2.
