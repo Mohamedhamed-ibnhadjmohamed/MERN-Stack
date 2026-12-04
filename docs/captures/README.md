@@ -1,6 +1,8 @@
-# Captures d'écran Postman
+# Captures d'écran Postman — Semaine 1
 
-Ce dossier est prévu pour les captures d'écran demandées dans le compte-rendu.
+Ce dossier est prévu pour les captures d'écran demandées dans le compte-rendu de la Semaine 1.
+
+> Pour les captures de la Semaine 2, utiliser le dossier `docs/captures/semaine-2/` et son fichier `README.md`.
 
 ## Marche à suivre
 

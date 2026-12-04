@@ -1,13 +1,13 @@
 {
   "info": {
     "_postman_id": "b7e6f2a0-4f6c-4b7e-9d2a-5f1c8e3a9b10",
-    "name": "API Blog MERN - TP Semaine 1",
-    "description": "Collection de test des routes du TP MERN Semaine 1 : routes de base, extension Express (Exercice 1) et route de contact.",
+    "name": "API Blog MERN - Semaines 1 et 2",
+    "description": "Collection de test des routes du TP MERN : routes de base de la Semaine 1 et exercices de la Semaine 2 (articles par id, filtres, utilisateurs par id, contact).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
-      "name": "Routes de base",
+      "name": "Routes de base (Semaine 1)",
       "item": [
         {
           "name": "GET / - Accueil",
@@ -91,7 +91,7 @@
                 "exec": [
                   "pm.test('Statut 201', () => pm.response.to.have.status(201));",
                   "const body = pm.response.json();",
-                  "pm.test('Article créé', () => pm.expect(body.article.title).to.eql('Mon premier article MERN'));",
+                  "pm.test('Article créé', () => pm.expect(body.message).to.eql('Article créé'));",
                   "pm.test('Identifiant généré', () => pm.expect(body.article.id).to.be.a('number'));"
                 ],
                 "type": "text/javascript"
@@ -102,7 +102,7 @@
       ]
     },
     {
-      "name": "Exercice 1 - Nouvelles routes",
+      "name": "Exercice 1 - Nouvelles routes (Semaine 2)",
       "item": [
         {
           "name": "GET /about",
@@ -122,6 +122,8 @@
                 "exec": [
                   "pm.test('Statut 200', () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
+                  "pm.test('Nom de l application', () => pm.expect(body.name).to.eql('API Blog MERN'));",
+                  "pm.test('Développeur présent', () => pm.expect(body.developer).to.be.a('string').that.is.not.empty);",
                   "pm.test('Institution correcte', () => pm.expect(body.institution).to.eql('École Polytechnique de Sousse'));",
                   "pm.test('Version présente', () => pm.expect(body.version).to.match(/^\\d+\\.\\d+\\.\\d+$/));"
                 ],
@@ -148,7 +150,7 @@
                 "exec": [
                   "pm.test('Statut 200', () => pm.response.to.have.status(200));",
                   "const users = pm.response.json();",
-                  "pm.test('Liste non vide', () => pm.expect(users).to.be.an('array').that.is.not.empty);",
+                  "pm.test('Trois utilisateurs', () => pm.expect(users).to.be.an('array').with.lengthOf(3));",
                   "pm.test('Champs id, name et email', () => {",
                   "  users.forEach((user) => {",
                   "    pm.expect(user).to.have.property('id');",
@@ -156,6 +158,208 @@
                   "    pm.expect(user).to.have.property('email');",
                   "  });",
                   "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/users/1",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "1"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                  "const user = pm.response.json();",
+                  "pm.test('Utilisateur 1', () => pm.expect(user.id).to.eql(1));",
+                  "pm.test('Email présent', () => pm.expect(user.email).to.be.a('string'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/users/999 - introuvable",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/999",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "999"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Message d erreur', () => pm.expect(pm.response.json().error).to.include('introuvable'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/users?name=Aya",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users?name=Aya",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users"],
+              "query": [
+                {
+                  "key": "name",
+                  "value": "Aya"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                  "const users = pm.response.json();",
+                  "pm.test('Un utilisateur trouvé', () => pm.expect(users).to.be.an('array').with.lengthOf(1));",
+                  "pm.test('Nom filtré', () => pm.expect(users[0].name).to.include('Aya'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/articles/2",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/articles/2",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "articles", "2"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                  "const article = pm.response.json();",
+                  "pm.test('Article 2', () => pm.expect(article.id).to.eql(2));",
+                  "pm.test('Auteur Aya', () => pm.expect(article.author).to.eql('Aya'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/articles/99 - introuvable",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/articles/99",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "articles", "99"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Message d erreur', () => pm.expect(pm.response.json().error).to.include('Article 99 introuvable'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/articles?author=Aya",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/articles?author=Aya",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "articles"],
+              "query": [
+                {
+                  "key": "author",
+                  "value": "Aya"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Deux articles d Aya', () => pm.expect(body.total).to.eql(2));",
+                  "pm.test('Filtre respecté', () => body.articles.forEach((article) => pm.expect(article.author).to.eql('Aya')));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/articles - auteur manquant",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Sans auteur\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/articles",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "articles"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Statut 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Message de validation', () => pm.expect(pm.response.json().error).to.include('obligatoires'));"
                 ],
                 "type": "text/javascript"
               }
@@ -193,8 +397,7 @@
               "script": {
                 "exec": [
                   "pm.test('Statut 200', () => pm.response.to.have.status(200));",
-                  "const body = pm.response.json();",
-                  "pm.test('Confirmation reçue', () => pm.expect(body.success).to.eql(true));"
+                  "pm.test('Message exact', () => pm.expect(pm.response.json().message).to.eql('Merci, votre message a bien été reçu'));"
                 ],
                 "type": "text/javascript"
               }
@@ -232,8 +435,7 @@
               "script": {
                 "exec": [
                   "pm.test('Statut 400', () => pm.response.to.have.status(400));",
-                  "const body = pm.response.json();",
-                  "pm.test('Message d erreur présent', () => pm.expect(body.error).to.be.a('string'));"
+                  "pm.test('Message d erreur présent', () => pm.expect(pm.response.json().error).to.be.a('string'));"
                 ],
                 "type": "text/javascript"
               }
