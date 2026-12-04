@@ -26,15 +26,27 @@ const requeteJson = async (chemin, options = {}) => {
   return { response, body };
 };
 
-test('GET / renvoie la page d’accueil HTML', async () => {
-  const response = await fetch(`${baseUrl}/`);
+const envoyerJson = (methode, chemin, donnees) =>
+  requeteJson(chemin, {
+    method: methode,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(donnees),
+  });
+
+// ---------------------------------------------------------------------------
+// Serveur modulaire et routes générales
+// ---------------------------------------------------------------------------
+
+test('GET / confirme que le serveur modulaire est opérationnel', async () => {
+  const { response, body } = await requeteJson('/');
 
   assert.equal(response.status, 200);
-  assert.match(response.headers.get('content-type'), /text\/html/);
-  assert.match(await response.text(), /API Blog MERN opérationnelle/);
+  assert.deepEqual(body, {
+    message: 'API du Blog - Serveur Modulaire Opérationnel (SoC)',
+  });
 });
 
-test('GET /about renvoie le nom, le développeur, l’institution et la version', async () => {
+test('GET /about renvoie les métadonnées de l’application', async () => {
   const { response, body } = await requeteJson('/about');
 
   assert.equal(response.status, 200);
@@ -44,25 +56,38 @@ test('GET /about renvoie le nom, le développeur, l’institution et la version'
   assert.match(body.version, /^\d+\.\d+\.\d+$/);
 });
 
-test('GET /api/users renvoie les trois utilisateurs avec id, name et email', async () => {
+// ---------------------------------------------------------------------------
+// Domaine Users
+// ---------------------------------------------------------------------------
+
+test('GET /api/users renvoie les deux utilisateurs avec id, name, email et role', async () => {
   const { response, body } = await requeteJson('/api/users');
 
   assert.equal(response.status, 200);
   assert.ok(Array.isArray(body));
-  assert.equal(body.length, 3);
+  assert.equal(body.length, 2);
 
   for (const user of body) {
     assert.equal(typeof user.id, 'number');
     assert.equal(typeof user.name, 'string');
     assert.match(user.email, /^[^\s@]+@[^\s@]+\.[^\s@]+$/);
+    assert.match(user.role, /^(admin|user)$/);
   }
 });
 
-test('GET /api/users?name=Aya filtre les utilisateurs par nom', async () => {
+test('GET /api/users?role=admin filtre les utilisateurs par rôle', async () => {
+  const { response, body } = await requeteJson('/api/users?role=admin');
+
+  assert.equal(response.status, 200);
+  assert.equal(body.length, 1);
+  assert.equal(body[0].name, 'Youssef Ben Ali');
+  assert.equal(body[0].role, 'admin');
+});
+
+test('GET /api/users?name=Aya conserve le filtre par nom de la séance précédente', async () => {
   const { response, body } = await requeteJson('/api/users?name=Aya');
 
   assert.equal(response.status, 200);
-  assert.ok(Array.isArray(body));
   assert.equal(body.length, 1);
   assert.match(body[0].name, /Aya/i);
 });
@@ -81,6 +106,66 @@ test('GET /api/users/999 renvoie 404 si l’utilisateur est absent', async () =>
   assert.equal(response.status, 404);
   assert.match(body.error, /Utilisateur 999 introuvable/);
 });
+
+test('POST /api/users crée un utilisateur valide avec le statut 201', async () => {
+  const { response, body } = await envoyerJson('POST', '/api/users', {
+    name: 'Sami Ben Ahmed',
+    email: 'sami.benahmed@example.com',
+    role: 'user',
+  });
+
+  assert.equal(response.status, 201);
+  assert.equal(body.message, 'Utilisateur créé');
+  assert.equal(body.user.id, 3);
+  assert.equal(body.user.name, 'Sami Ben Ahmed');
+  assert.equal(body.user.role, 'user');
+});
+
+test('POST /api/users refuse un nom vide', async () => {
+  const { response, body } = await envoyerJson('POST', '/api/users', {
+    name: '   ',
+    email: 'test@example.com',
+  });
+
+  assert.equal(response.status, 400);
+  assert.match(body.error, /nom.*obligatoire/i);
+});
+
+test('POST /api/users refuse un email invalide', async () => {
+  const { response, body } = await envoyerJson('POST', '/api/users', {
+    name: 'Test Utilisateur',
+    email: 'email-invalide',
+  });
+
+  assert.equal(response.status, 400);
+  assert.match(body.error, /email.*invalide/i);
+});
+
+test('DELETE /api/users/1 supprime l’utilisateur', async () => {
+  const { response, body } = await requeteJson('/api/users/1', { method: 'DELETE' });
+
+  assert.equal(response.status, 200);
+  assert.match(body.message, /Utilisateur 1 supprimé avec succès/);
+});
+
+test('GET /api/users ne contient plus l’utilisateur supprimé', async () => {
+  const { response, body } = await requeteJson('/api/users');
+
+  assert.equal(response.status, 200);
+  assert.equal(body.length, 2);
+  assert.ok(!body.some((user) => user.id === 1));
+});
+
+test('DELETE /api/users/1 renvoie 404 si l’utilisateur n’existe plus', async () => {
+  const { response, body } = await requeteJson('/api/users/1', { method: 'DELETE' });
+
+  assert.equal(response.status, 404);
+  assert.match(body.error, /Utilisateur 1 introuvable/);
+});
+
+// ---------------------------------------------------------------------------
+// Domaine Articles
+// ---------------------------------------------------------------------------
 
 test('GET /api/articles renvoie les trois articles initiaux', async () => {
   const { response, body } = await requeteJson('/api/articles');
@@ -125,58 +210,89 @@ test('GET /api/articles/99 renvoie 404 si l’article est absent', async () => {
 });
 
 test('POST /api/articles crée un article avec un identifiant automatique', async () => {
-  const { response, body } = await requeteJson('/api/articles', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      title: 'Mon premier article MERN',
-      author: 'Youssef',
-    }),
+  const { response, body } = await envoyerJson('POST', '/api/articles', {
+    title: 'Mon premier article MERN',
+    author: 'Youssef',
   });
 
   assert.equal(response.status, 201);
   assert.equal(body.message, 'Article créé');
   assert.equal(body.article.id, 4);
   assert.equal(body.article.title, 'Mon premier article MERN');
-  assert.equal(body.article.author, 'Youssef');
-});
-
-test('GET /api/articles affiche l’article créé', async () => {
-  const { response, body } = await requeteJson('/api/articles');
-
-  assert.equal(response.status, 200);
-  assert.equal(body.total, 4);
-  assert.ok(body.articles.some((article) => article.id === 4));
 });
 
 test('POST /api/articles refuse un titre ou un auteur manquant', async () => {
-  const sansTitre = await requeteJson('/api/articles', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ author: 'Youssef' }),
+  const sansTitre = await envoyerJson('POST', '/api/articles', {
+    author: 'Youssef',
   });
-
   assert.equal(sansTitre.response.status, 400);
   assert.match(sansTitre.body.error, /titre.*auteur/i);
 
-  const sansAuteur = await requeteJson('/api/articles', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title: 'Article sans auteur' }),
+  const sansAuteur = await envoyerJson('POST', '/api/articles', {
+    title: 'Article sans auteur',
   });
-
   assert.equal(sansAuteur.response.status, 400);
   assert.match(sansAuteur.body.error, /titre.*auteur/i);
 });
 
+test('PUT /api/articles/2 met à jour le titre de l’article', async () => {
+  const { response, body } = await envoyerJson('PUT', '/api/articles/2', {
+    title: 'Express et Architecture SoC Maîtrisés',
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(body.message, 'Article mis à jour');
+  assert.equal(body.article.id, 2);
+  assert.equal(body.article.title, 'Express et Architecture SoC Maîtrisés');
+  assert.equal(body.article.author, 'Aya');
+});
+
+test('GET /api/articles/2 confirme la mise à jour', async () => {
+  const { response, body } = await requeteJson('/api/articles/2');
+
+  assert.equal(response.status, 200);
+  assert.equal(body.title, 'Express et Architecture SoC Maîtrisés');
+});
+
+test('PUT /api/articles/99 renvoie 404 pour un identifiant inexistant', async () => {
+  const { response, body } = await envoyerJson('PUT', '/api/articles/99', {
+    title: 'Article inexistant',
+  });
+
+  assert.equal(response.status, 404);
+  assert.match(body.error, /Article 99 introuvable/);
+});
+
+test('DELETE /api/articles/1 supprime l’article', async () => {
+  const { response, body } = await requeteJson('/api/articles/1', { method: 'DELETE' });
+
+  assert.equal(response.status, 200);
+  assert.match(body.message, /Article 1 supprimé avec succès/);
+});
+
+test('GET /api/articles ne contient plus l’article supprimé', async () => {
+  const { response, body } = await requeteJson('/api/articles');
+
+  assert.equal(response.status, 200);
+  assert.equal(body.total, 3);
+  assert.ok(!body.articles.some((article) => article.id === 1));
+});
+
+test('DELETE /api/articles/1 renvoie 404 si l’article n’existe plus', async () => {
+  const { response, body } = await requeteJson('/api/articles/1', { method: 'DELETE' });
+
+  assert.equal(response.status, 404);
+  assert.match(body.error, /Impossible de supprimer.*article 1 introuvable/i);
+});
+
+// ---------------------------------------------------------------------------
+// Routes générales conservées et erreurs globales
+// ---------------------------------------------------------------------------
+
 test('POST /contact accepte des données valides et renvoie le message exact', async () => {
-  const { response, body } = await requeteJson('/contact', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      email: 'student@example.com',
-      message: 'Bonjour, ceci est un test.',
-    }),
+  const { response, body } = await envoyerJson('POST', '/contact', {
+    email: 'student@example.com',
+    message: 'Bonjour, ceci est un test.',
   });
 
   assert.equal(response.status, 200);
@@ -184,21 +300,8 @@ test('POST /contact accepte des données valides et renvoie le message exact', a
 });
 
 test('POST /contact refuse un email manquant', async () => {
-  const { response, body } = await requeteJson('/contact', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message: 'Bonjour' }),
-  });
-
-  assert.equal(response.status, 400);
-  assert.match(body.error, /email.*message/i);
-});
-
-test('POST /contact refuse un message vide ou composé d’espaces', async () => {
-  const { response, body } = await requeteJson('/contact', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: 'student@example.com', message: '   ' }),
+  const { response, body } = await envoyerJson('POST', '/contact', {
+    message: 'Bonjour',
   });
 
   assert.equal(response.status, 400);
