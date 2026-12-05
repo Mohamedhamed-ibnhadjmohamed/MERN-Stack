@@ -1,24 +1,12 @@
-/* Français : Styles globaux simples et lisibles pour le TP Séance 5. */
-/* Derja : Styles basiques w mriguelin bech el page tkoun wadha w tchbah el PDF. */
+/* Français : Styles globaux TechStore, thème clair/sombre et atelier Séance 5. */
+/* Derja : Styles mta3 TechStore, thème clair/sombre w el compteur mta3 Séance 5. */
 
 :root {
   font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
-  color: #1e293b;
-  background-color: #f1f5f9;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-
-  --blue: #2563eb;
-  --blue-dark: #1d4ed8;
-  --slate-50: #f8fafc;
-  --slate-100: #f1f5f9;
-  --slate-200: #e2e8f0;
-  --slate-300: #cbd5e1;
-  --slate-600: #475569;
-  --slate-700: #334155;
-  --slate-800: #1e293b;
 }
 
 * {
@@ -29,7 +17,7 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background-color: var(--slate-100);
+  background-color: #f1f5f9;
 }
 
 #root {
@@ -37,28 +25,398 @@ body {
 }
 
 button,
+input,
 select {
   font: inherit;
 }
 
-.app-container {
-  width: min(100% - 2rem, 760px);
-  margin: 0 auto;
-  padding: 2.5rem 0 3rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
+/* Conteneur global : les variables changent selon la classe light/dark. */
+/* Conteneur global : variables yetbaddlou bin light w dark. */
+.app-wrapper {
+  min-height: 100vh;
+  background-color: var(--bg);
+  color: var(--text);
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-/* En-tête : titre bleu, sous-titre et date du jour. */
-/* El titre bel blue, le sous-titre w date kima el PDF. */
+.app-wrapper.light {
+  color-scheme: light;
+  --bg: #f1f5f9;
+  --surface: #ffffff;
+  --surface-muted: #f8fafc;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text: #1e293b;
+  --text-muted: #64748b;
+  --heading: #0f172a;
+  --accent: #2563eb;
+  --accent-dark: #1d4ed8;
+  --success: #15803d;
+  --success-bg: #f0fdf4;
+  --success-border: #86efac;
+  --danger: #b91c1c;
+  --danger-bg: #fef2f2;
+  --danger-border: #fca5a5;
+  --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+  --nav-bg: rgba(255, 255, 255, 0.9);
+  --input-bg: #ffffff;
+}
+
+.app-wrapper.dark {
+  color-scheme: dark;
+  --bg: #0f172a;
+  --surface: #1e293b;
+  --surface-muted: #162033;
+  --border: #334155;
+  --border-strong: #475569;
+  --text: #e2e8f0;
+  --text-muted: #94a3b8;
+  --heading: #f8fafc;
+  --accent: #60a5fa;
+  --accent-dark: #3b82f6;
+  --success: #4ade80;
+  --success-bg: #052e16;
+  --success-border: #166534;
+  --danger: #f87171;
+  --danger-bg: #450a0a;
+  --danger-border: #991b1b;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --nav-bg: rgba(15, 23, 42, 0.9);
+  --input-bg: #0f172a;
+}
+
+/* Barre de navigation sticky avec badge panier. */
+/* Navbar sticky m3a badge mta3 panier. */
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem clamp(1rem, 4vw, 2.5rem);
+  background-color: var(--nav-bg);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+}
+
+.nav-brand h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--heading);
+  font-size: 1.25rem;
+}
+
+.badge-mern {
+  padding: 0.25rem 0.5rem;
+  border-radius: 999px;
+  background-color: var(--accent);
+  color: #ffffff;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.btn-theme-toggle {
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background-color: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-theme-toggle:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.cart-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background-color: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.cart-badge-label {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.badge-count {
+  display: grid;
+  place-items: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background-color: var(--accent);
+  color: #ffffff;
+  font-size: 0.8rem;
+}
+
+.main-content {
+  width: min(100% - 2rem, 1120px);
+  margin: 0 auto;
+  padding: 2rem 0 3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+}
+
+.store-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.section-heading h1 {
+  margin: 0;
+  color: var(--heading);
+  font-size: clamp(1.8rem, 4vw, 2.5rem);
+  letter-spacing: -0.03em;
+}
+
+.section-heading p {
+  margin: 0.35rem 0 0;
+  color: var(--text-muted);
+}
+
+.store-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+/* Catalogue de produits TechStore. */
+/* Catalogue mta3 produits TechStore. */
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+}
+
+.product-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-height: 190px;
+  padding: 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background-color: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.product-category {
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.product-card h4 {
+  flex: 1;
+  margin: 0;
+  color: var(--heading);
+  font-size: 1.05rem;
+  line-height: 1.35;
+}
+
+.product-price {
+  color: var(--text);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+/* Panier et code promo. */
+/* Panier w code promo. */
+.cart-card {
+  position: sticky;
+  top: 5rem;
+  padding: 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background-color: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.cart-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.cart-header h3 {
+  margin: 0;
+  color: var(--heading);
+}
+
+.cart-empty {
+  margin: 0.5rem 0 1rem;
+  color: var(--text-muted);
+}
+
+.cart-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.92rem;
+}
+
+.cart-row > span {
+  flex: 1;
+}
+
+.cart-quantity {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.cart-quantity button {
+  width: 1.7rem;
+  height: 1.7rem;
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  background-color: var(--surface-muted);
+  color: var(--text);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cart-quantity button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.cart-quantity span {
+  min-width: 1.4rem;
+  text-align: center;
+  font-weight: 600;
+}
+
+.cart-card p {
+  color: var(--text);
+}
+
+.cart-discount {
+  color: var(--success);
+  font-weight: 700;
+}
+
+.promo-form {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.promo-form label {
+  display: block;
+  margin-bottom: 0.4rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.promo-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.promo-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background-color: var(--input-bg);
+  color: var(--text);
+}
+
+.promo-row input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Notification toast verte affichée 3 secondes. */
+/* Toast akhdher yban 3 secondes. */
+.toast {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 50;
+  max-width: min(90vw, 340px);
+  padding: 0.8rem 1rem;
+  border-radius: 0.7rem;
+  background-color: #16a34a;
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  animation: toast-in 0.2s ease-out;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Atelier conservé de la Séance 5. */
+/* Atelier mta3 Séance 5 mazel mawjoud. */
+.previous-session {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.section-title {
+  margin: 0;
+  color: var(--heading);
+  font-size: 1.4rem;
+  text-align: center;
+}
+
 .header {
   text-align: center;
 }
 
 .header h1 {
   margin: 0;
-  color: var(--blue);
+  color: var(--accent);
   font-size: clamp(2rem, 6vw, 3rem);
   line-height: 1.1;
   letter-spacing: -0.03em;
@@ -66,83 +424,81 @@ select {
 
 .header p {
   margin: 0.75rem 0 0.5rem;
-  color: var(--slate-600);
+  color: var(--text-muted);
   font-size: 1.05rem;
 }
 
 .header-date {
   display: block;
   margin-top: 0.375rem;
-  color: #94a3b8;
+  color: var(--text-muted);
+  opacity: 0.8;
 }
 
-/* Carte principale du compteur. */
-/* El carte mta3 compteur b white w shadow khafif. */
 .counter-card {
-  background-color: #ffffff;
-  border: 1px solid var(--slate-200);
-  border-radius: 1.25rem;
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
-  padding: 2rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 1.5rem;
+  padding: 2rem;
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  background-color: var(--surface);
+  box-shadow: var(--shadow);
 }
 
 .counter-display {
-  width: 10rem;
-  height: 10rem;
-  border-radius: 50%;
   display: grid;
   place-items: center;
+  width: 10rem;
+  height: 10rem;
+  border: 5px solid var(--border-strong);
+  border-radius: 50%;
+  background-color: var(--surface-muted);
+  color: var(--text);
   font-size: 4rem;
   font-weight: 700;
-  border: 5px solid var(--slate-300);
-  background-color: var(--slate-50);
-  color: var(--slate-700);
   transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
 }
 
-/* Vert si positif, rouge si négatif, neutre si zéro. */
-/* Vert ki positif, a7mar ki négatif, neutre ki 0. */
 .counter-display.positive {
-  color: #15803d;
-  background-color: #f0fdf4;
-  border-color: #86efac;
+  border-color: var(--success-border);
+  background-color: var(--success-bg);
+  color: var(--success);
 }
 
 .counter-display.negative {
-  color: #b91c1c;
-  background-color: #fef2f2;
-  border-color: #fca5a5;
+  border-color: var(--danger-border);
+  background-color: var(--danger-bg);
+  color: var(--danger);
 }
 
 .counter-display.zero {
-  color: var(--slate-700);
-  background-color: var(--slate-50);
-  border-color: var(--slate-300);
+  border-color: var(--border-strong);
+  background-color: var(--surface-muted);
+  color: var(--text);
 }
 
 .btn-group {
   display: flex;
-  gap: 0.75rem;
   flex-wrap: wrap;
   justify-content: center;
+  gap: 0.75rem;
 }
 
 .btn {
   border: 0;
   border-radius: 0.65rem;
   padding: 0.7rem 1.35rem;
-  font-weight: 600;
   color: #ffffff;
+  font-weight: 600;
   cursor: pointer;
-  transition: transform 0.15s ease, background-color 0.15s ease;
+  transition: transform 0.15s ease, background-color 0.15s ease, filter 0.15s ease;
 }
 
 .btn:hover {
   transform: translateY(-1px);
+  filter: brightness(0.95);
 }
 
 .btn:active {
@@ -154,12 +510,17 @@ select {
   outline-offset: 2px;
 }
 
-.btn-inc {
-  background-color: var(--blue);
+.btn-inc,
+.btn-add,
+.btn-promo {
+  background-color: var(--accent);
 }
 
-.btn-inc:hover {
-  background-color: var(--blue-dark);
+.btn-inc:hover,
+.btn-add:hover,
+.btn-promo:hover {
+  background-color: var(--accent-dark);
+  filter: none;
 }
 
 .btn-dec {
@@ -168,6 +529,7 @@ select {
 
 .btn-dec:hover {
   background-color: #b91c1c;
+  filter: none;
 }
 
 .btn-reset {
@@ -176,89 +538,18 @@ select {
 
 .btn-reset:hover {
   background-color: #475569;
+  filter: none;
 }
 
-.step-control {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  color: var(--slate-700);
+.btn-clear {
+  padding: 0.4rem 0.75rem;
+  background-color: #dc2626;
+  font-size: 0.85rem;
 }
 
-.step-control label {
-  font-weight: 600;
-}
-
-.step-control select {
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.5rem;
-  border: 1px solid var(--slate-300);
-  background-color: #ffffff;
-  color: var(--slate-800);
-  cursor: pointer;
-}
-
-/* Carte de suivi : dernière action, total des clics et historique. */
-/* El carte elli taffichi last action, total clics w historique. */
-.history-card {
-  width: 100%;
-  background-color: var(--slate-50);
-  border: 1px solid var(--slate-200);
-  border-radius: 0.9rem;
-  padding: 1rem 1.25rem;
-  color: var(--slate-700);
-  line-height: 1.6;
-}
-
-.history-card p {
-  margin: 0.25rem 0;
-}
-
-.history-card strong {
-  color: var(--slate-800);
-}
-
-/* Alerte visuelle quand une limite est atteinte. */
-/* Alerte b loun a7mar ki el compteur ywasel l limite. */
-.message-limite {
-  color: #b91c1c;
-  font-weight: 700;
-}
-
-/* Zone du chronomètre et bouton d'affichage/masquage. */
-/* Zone mta3 chronomètre w bouton bech tkhaffih wala taffichih. */
-.timer-section {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1rem;
-}
-
-.timer-box {
-  width: 100%;
-  max-width: 34rem;
-  background-color: #ffffff;
-  border: 1px solid var(--slate-200);
-  border-radius: 1rem;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
-  padding: 1.25rem 1.5rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-.timer-box span {
-  font-weight: 600;
-  color: var(--slate-700);
-}
-
-.timer-box strong {
-  color: var(--blue);
-  font-size: 1.25rem;
+.btn-clear:hover {
+  background-color: #b91c1c;
+  filter: none;
 }
 
 .btn-timer {
@@ -267,12 +558,109 @@ select {
 
 .btn-timer:hover {
   background-color: #115e59;
+  filter: none;
+}
+
+.step-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  color: var(--text);
+}
+
+.step-control label {
+  font-weight: 600;
+}
+
+.step-control select {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background-color: var(--input-bg);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.history-card {
+  width: 100%;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  background-color: var(--surface-muted);
+  color: var(--text);
+  line-height: 1.6;
+}
+
+.history-card p {
+  margin: 0.25rem 0;
+}
+
+.history-card strong {
+  color: var(--heading);
+}
+
+.message-limite {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.timer-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.timer-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  max-width: 34rem;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background-color: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.timer-box span {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.timer-box strong {
+  color: var(--accent);
+  font-size: 1.25rem;
+}
+
+@media (max-width: 860px) {
+  .store-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .cart-card {
+    position: static;
+  }
 }
 
 @media (max-width: 600px) {
-  .app-container {
-    width: min(100% - 1.25rem, 760px);
-    padding-top: 1.5rem;
+  .navbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .nav-actions {
+    justify-content: space-between;
+  }
+
+  .main-content {
+    width: min(100% - 1.25rem, 1120px);
+    padding-top: 1.25rem;
   }
 
   .counter-card {
@@ -291,6 +679,13 @@ select {
 
   .timer-box {
     justify-content: center;
+    text-align: center;
+  }
+
+  .toast {
+    right: 1rem;
+    left: 1rem;
+    max-width: none;
     text-align: center;
   }
 }
