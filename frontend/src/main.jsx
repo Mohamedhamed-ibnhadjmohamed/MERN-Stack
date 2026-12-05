@@ -1,8 +1,9 @@
-// Français : Point d'entrée React avec le Provider Redux et le ThemeProvider global.
-// Derja : Houni nodkhlou el Provider mta3 Redux w ThemeProvider 7awel App.
+// Français : Point d'entrée React avec Router, Redux et ThemeProvider global.
+// Derja : Houni nbiddou React; n7ottou Router, Redux w ThemeProvider bech kol el app tekhdem.
 
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { BrowserRouter } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import { store } from './redux/store';
 import { ThemeProvider } from './context/ThemeContext';
@@ -13,7 +14,9 @@ createRoot(document.getElementById('root')).render(
   <StrictMode>
     <Provider store={store}>
       <ThemeProvider>
-        <App />
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
       </ThemeProvider>
     </Provider>
   </StrictMode>,
