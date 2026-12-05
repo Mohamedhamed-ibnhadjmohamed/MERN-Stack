@@ -1,5 +1,5 @@
-// Français : Page détail d'un article, chargée via useParams + Axios.
-// Derja : Page détail tjib article wa7ed selon id fel URL.
+// Français : Page détail d'un article + synthèse Gemini (JSON structuré).
+// Derja : Page détail taffichi article w tnajjem tkharej résumé Gemini (3 points).
 
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
@@ -14,6 +14,9 @@ function ArticleDetail() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [suppression, setSuppression] = useState(false);
+  const [synthese, setSynthese] = useState(null);
+  const [loadingAI, setLoadingAI] = useState(false);
+  const [erreurIA, setErreurIA] = useState(null);
 
   useEffect(() => {
     async function fetchOne() {
@@ -44,6 +47,24 @@ function ArticleDetail() {
     }
   };
 
+  const handleResumer = async () => {
+    if (!article) return;
+
+    try {
+      setErreurIA(null);
+      setLoadingAI(true);
+
+      const titreArticle = article.titre || article.title || 'Article MERN';
+      const contenuArticle = article.contenu || article.content || '';
+      const res = await api.post('/ai/summarize', { titre: titreArticle, contenu: contenuArticle });
+      setSynthese(res.data);
+    } catch (err) {
+      setErreurIA(err.response?.data?.message || 'Erreur lors de la synthèse Gemini.');
+    } finally {
+      setLoadingAI(false);
+    }
+  };
+
   if (loading) return <p className="status-message">Chargement...</p>;
   if (error) return <div className="status-error">Erreur : {error}</div>;
   if (!article) return <p className="status-message">Article introuvable.</p>;
@@ -59,7 +80,7 @@ function ArticleDetail() {
       {article.author?.name && (
         <p className="meta-text">
           Par {article.author.name}
-          {article.createdAt ? ` — ${new Date(article.createdAt).toLocaleDateString('fr-FR')}` : ''}
+          {article.createdAt ? ` - ${new Date(article.createdAt).toLocaleDateString('fr-FR')}` : ''}
         </p>
       )}
       <p className="detail-content">{contenu}</p>
@@ -68,6 +89,10 @@ function ArticleDetail() {
         <Link to="/articles" className="card-link">
           &larr; Retour à la liste
         </Link>
+
+        <button type="button" className="btn btn-ai" onClick={handleResumer} disabled={loadingAI}>
+          {loadingAI ? 'Analyse en cours...' : 'Résumer en 3 points clés'}
+        </button>
 
         {/* Français : Défi 1 - bouton suppression visible seulement pour un utilisateur connecté. */}
         {/* Derja : bouton suppression yban ken el user connecter bark. */}
@@ -82,6 +107,24 @@ function ArticleDetail() {
           </button>
         )}
       </div>
+
+      {erreurIA && <p className="form-error">{erreurIA}</p>}
+
+      {synthese && (
+        <section className="ai-summary-card">
+          <div className="ai-summary-header">
+            <h2>Synthèse Express (Gemini)</h2>
+            {typeof synthese.tempsLecture === 'number' && (
+              <span className="category-badge">{synthese.tempsLecture} min</span>
+            )}
+          </div>
+          <ul className="ai-summary-list">
+            {(synthese.points || []).map((point, index) => (
+              <li key={index}>{point}</li>
+            ))}
+          </ul>
+        </section>
+      )}
     </article>
   );
 }

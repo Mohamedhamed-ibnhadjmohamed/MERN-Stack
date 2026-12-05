@@ -4,10 +4,12 @@
 const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
+const mongoose = require('mongoose');
 const connectDB = require('./src/config/db');
 const mainRoutes = require('./routes/mainRoutes');
 const articleRoutes = require('./routes/articleRoutes');
 const userRoutes = require('./routes/userRoutes');
+const aiRoutes = require('./routes/aiRoutes');
 
 // Français : dotenv doit être chargé avant de lire PORT ou MONGODB_URI.
 // Derja : dotenv lezm yetcharga 9bal ma na9raw PORT wala MONGODB_URI.
@@ -16,11 +18,23 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Français : CORS autorise le frontend Vite (port 5173) à appeler l'API Express.
-// Derja : CORS ykhalli React (5173) ykallem el serveur Express bla ma yblockih el navigateur.
+// Français : CORS dynamique (localhost en dev + origine Vercel en prod via CORS_ORIGINS).
+// Derja : CORS ykalli localhost fel dev, w nzidou origine Vercel fel production mel .env.
+const allowedOrigins = (process.env.CORS_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 app.use(
   cors({
-    origin: ['http://localhost:5173', 'http://127.0.0.1:5173'],
+    origin: (origin, callback) => {
+      // Français : Requêtes sans origin (ex. outils locaux) autorisées en dev.
+      // Derja : Ken ma famach origin (outil local), nacceptiwha.
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error('Origine bloquee par CORS_ORIGINS'));
+    },
   }),
 );
 
@@ -32,10 +46,24 @@ app.use((req, res, next) => {
   next();
 });
 
+// Français : Sonde de santé pour le déploiement (Render/monitoring).
+// Derja : Route health bech ntestiw serveur w base rapidement.
+app.get('/api/health', (req, res) => {
+  const dbState = mongoose.connection.readyState;
+  const database = dbState === 1 ? 'connected' : dbState === 2 ? 'connecting' : 'disconnected';
+
+  res.status(200).json({
+    status: 'OK',
+    database,
+    uptimeSeconds: Math.floor(process.uptime()),
+  });
+});
+
 // Français : Montage des routeurs : chaque préfixe correspond à une ressource.
 // Derja : Nmontiw les routeurs : kol préfixe 3andou ressource mte3ou.
 app.use('/api/articles', articleRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/ai', aiRoutes);
 app.use('/', mainRoutes);
 
 // Français : Toute URL inconnue renvoie une réponse JSON 404.

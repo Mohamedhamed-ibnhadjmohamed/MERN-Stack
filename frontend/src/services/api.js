@@ -5,10 +5,10 @@ import axios from 'axios';
 import { store } from '../redux/store';
 import { logout } from '../redux/authSlice';
 
-// Français : L'URL de base pointe vers le backend local du projet (port 3000).
-// Derja : baseURL yhezz lel backend mta3na 3al port 3000.
+// Français : URL d'API dynamique (Vercel/production) avec fallback local backend (port 3000).
+// Derja : baseURL tekhou mel VITE_API_URL ken fama, sinon tekhdem b localhost:3000.
 const api = axios.create({
-  baseURL: 'http://localhost:3000/api',
+  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:3000/api',
 });
 
 // Français : Avant chaque requête, on lit le token dans le Store Redux.

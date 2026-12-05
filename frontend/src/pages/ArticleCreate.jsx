@@ -1,5 +1,5 @@
-// Français : Formulaire contrôlé pour publier un article via POST puis redirection SPA.
-// Derja : Formulaire bech nabaathou article jdid lel API b POST, mba3d nraj3ou lel liste.
+// Français : Formulaire contrôlé pour publier un article + génération IA Gemini (BFF).
+// Derja : Formulaire bech tpublishi article; fama zeda bouton ygeneri brouillon b Gemini.
 
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -11,7 +11,29 @@ function ArticleCreate() {
   const [contenu, setContenu] = useState('');
   const [erreur, setErreur] = useState(null);
   const [envoi, setEnvoi] = useState(false);
+  const [loadingAI, setLoadingAI] = useState(false);
   const navigate = useNavigate();
+
+  const handleGenererIA = async () => {
+    if (!titre.trim()) {
+      setErreur("Saisissez d'abord un titre.");
+      return;
+    }
+
+    try {
+      setErreur(null);
+      setLoadingAI(true);
+
+      // Français : L'intercepteur Axios ajoute automatiquement le Bearer token (Séance 8).
+      // Derja : Interceptor yzid token wa7dou; ma n7ottoch Authorization houni.
+      const res = await api.post('/ai/draft', { titre });
+      setContenu(res.data.brouillon);
+    } catch (err) {
+      setErreur(err.response?.data?.message || 'Erreur assistant Gemini.');
+    } finally {
+      setLoadingAI(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -73,15 +95,25 @@ function ArticleCreate() {
           </select>
         </label>
 
-        <label className="field">
+        <label className="field field-label-row">
           <span>Contenu</span>
-          <textarea
-            value={contenu}
-            onChange={(e) => setContenu(e.target.value)}
-            placeholder="Écrivez le contenu de l'article..."
-            rows={6}
-          />
+          <button
+            type="button"
+            className="btn btn-ai"
+            onClick={handleGenererIA}
+            disabled={loadingAI}
+          >
+            {loadingAI ? 'Génération Gemini...' : 'Générer brouillon (Gemini)'}
+          </button>
         </label>
+
+        <textarea
+          className="field-textarea"
+          value={contenu}
+          onChange={(e) => setContenu(e.target.value)}
+          placeholder="Écrivez le contenu de l'article..."
+          rows={8}
+        />
 
         {erreur && <p className="form-error">{erreur}</p>}
 

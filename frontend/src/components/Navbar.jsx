@@ -26,7 +26,7 @@ function Navbar() {
     <header className="navbar">
       <div className="nav-brand">
         <h2>
-          TechStore <span className="badge-mern">MERN S8</span>
+          TechStore <span className="badge-mern">MERN S9</span>
         </h2>
       </div>
 

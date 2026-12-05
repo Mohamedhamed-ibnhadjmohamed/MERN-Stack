@@ -14,11 +14,11 @@ function Accueil() {
   return (
     <div className="page-stack">
       <section className="hero-card">
-        <p className="eyebrow">Séance 8 — Auth JWT / Redux / Routes protégées</p>
+        <p className="eyebrow">Séance 9 — IA Gemini / BFF sécurisé / Déploiement Cloud</p>
         <h1>Polytech Portal</h1>
         <p>
-          Application SPA multi-pages connectée à l'API Express. Connectez-vous pour publier,
-          consultez les articles et gérez la session avec Redux Toolkit.
+          Application SPA connectée à l'API Express. Connectez-vous pour publier, générez un brouillon
+          avec Gemini côté serveur, puis consultez une synthèse JSON des articles.
         </p>
       </section>
 
