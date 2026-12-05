@@ -14,6 +14,13 @@ const articleSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Le contenu est obligatoire'],
     },
+    category: {
+      // Français : Catégorie optionnelle pour le filtrage côté frontend (Séance 7).
+      // Derja : Catégorie optionnelle bech nfiltriw les articles fel frontend (Séance 7).
+      type: String,
+      trim: true,
+      default: 'Général',
+    },
     author: {
       // Français : On stocke uniquement l'ObjectId de l'auteur (relation 1:N par référence).
       // Derja : Nkhalliw ghir l'id mta3 auteur; .populate yjib el détails mel collection users.

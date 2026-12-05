@@ -1,64 +1,32 @@
-// Français : Application racine TechStore avec thème global et conservation de l'atelier S5.
-// Derja : App hedha yjam3 TechStore (S6) w el compteur mta3 Séance 5, m3a thème global.
+// Français : Table de routage principale de la SPA (React Router v6).
+// Derja : Houni n7ottou les routes mta3 l'application; kol URL taffichi page.
 
-import { useState } from 'react';
-import Header from './components/Header';
-import Counter from './components/Counter';
-import AutoTimer from './components/AutoTimer';
-import Navbar from './components/Navbar';
-import ProductList from './components/ProductList';
-import Cart from './components/Cart';
+import { Routes, Route } from 'react-router-dom';
+import RootLayout from './layouts/RootLayout';
+import Accueil from './pages/Accueil';
+import ArticleList from './pages/ArticleList';
+import ArticleDetail from './pages/ArticleDetail';
+import ArticleCreate from './pages/ArticleCreate';
+import NotFound from './pages/NotFound';
 import NotificationToast from './components/NotificationToast';
 import { useTheme } from './context/ThemeContext';
 
 function App() {
   const { theme } = useTheme();
-  const [showTimer, setShowTimer] = useState(true);
 
   return (
     <div className={`app-wrapper ${theme}`}>
-      <Navbar />
-
-      <main className="main-content">
-        {/* Volet Séance 6 : catalogue et panier connectés à Redux. */}
-        {/* Volet Séance 6 : catalogue w panier yekhdmou b Redux. */}
-        <section className="store-section">
-          <div className="section-heading">
-            <h1>Nos produits</h1>
-            <p>Ajoutez des articles et observez le panier réagir en temps réel.</p>
-          </div>
-
-          <div className="store-layout">
-            <ProductList />
-            <Cart />
-          </div>
-        </section>
-
-        {/* Volet Séance 5 conservé : compteur, hooks locaux et chronomètre. */}
-        {/* Volet Séance 5 mazel mawjoud : compteur, hooks locaux w chronomètre. */}
-        <section className="previous-session">
-          <h2 className="section-title">Rappel Séance 5 – Hooks locaux</h2>
-
-          <Header
-            titre="Mon Super Compteur React"
-            sousTitre="Maîtrise des Hooks fondamentaux useState et useEffect"
-          />
-
-          <Counter />
-
-          <div className="timer-section">
-            <button
-              type="button"
-              className="btn btn-reset"
-              onClick={() => setShowTimer((prev) => !prev)}
-            >
-              {showTimer ? 'Masquer le Chronomètre' : 'Afficher le Chronomètre'}
-            </button>
-
-            {showTimer && <AutoTimer />}
-          </div>
-        </section>
-      </main>
+      <Routes>
+        {/* Français : Route parente = layout persistant (Navbar + Outlet + Footer). */}
+        {/* Derja : Route parent tkhalli Navbar/Footer dima mawjoudin, w Outlet yetbaddel. */}
+        <Route path="/" element={<RootLayout />}>
+          <Route index element={<Accueil />} />
+          <Route path="articles" element={<ArticleList />} />
+          <Route path="articles/:id" element={<ArticleDetail />} />
+          <Route path="nouveau" element={<ArticleCreate />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
+      </Routes>
 
       <NotificationToast />
     </div>
