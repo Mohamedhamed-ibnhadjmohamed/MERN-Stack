@@ -996,3 +996,13 @@ select {
     justify-content: center;
   }
 }
+
+/* ===== Séance 8 : auth UI ===== */
+.btn-logout {
+  padding: 0.5rem 0.8rem;
+  font-size: 0.9rem;
+}
+
+.nav-link-login {
+  border: 1px solid var(--border);
+}

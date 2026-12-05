@@ -14,11 +14,11 @@ function Accueil() {
   return (
     <div className="page-stack">
       <section className="hero-card">
-        <p className="eyebrow">Séance 7 — React Router / Axios</p>
+        <p className="eyebrow">Séance 8 — Auth JWT / Redux / Routes protégées</p>
         <h1>Polytech Portal</h1>
         <p>
-          Application SPA multi-pages connectée à l'API Express. Utilisez la navigation pour
-          consulter les articles, voir un détail et publier un nouvel article.
+          Application SPA multi-pages connectée à l'API Express. Connectez-vous pour publier,
+          consultez les articles et gérez la session avec Redux Toolkit.
         </p>
       </section>
 

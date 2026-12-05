@@ -1,21 +1,32 @@
-// Français : Barre de navigation SPA avec NavLink, thème global et badge panier Redux.
-// Derja : Navbar tsta3mel NavLink bech tetbaddel el page bla reload, w taffichi thème w panier.
+// Français : Barre de navigation SPA avec liens, auth Redux, thème global et badge panier.
+// Derja : Navbar taffichi liens, état login/logout mel Redux, thème w panier.
 
-import { NavLink } from 'react-router-dom';
-import { useSelector } from 'react-redux';
+import { NavLink, useNavigate } from 'react-router-dom';
+import { useSelector, useDispatch } from 'react-redux';
 import { useTheme } from '../context/ThemeContext';
+import { logout } from '../redux/authSlice';
 
 function Navbar() {
   const { theme, toggleTheme } = useTheme();
   const totalCount = useSelector((state) => state.cart.totalCount);
+  const user = useSelector((state) => state.auth.user);
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
 
   const navClassName = ({ isActive }) => (isActive ? 'nav-link active' : 'nav-link');
+
+  const handleLogout = () => {
+    // Français : Déconnexion côté client puis redirection vers login.
+    // Derja : Logout yma7i session mel Redux/localStorage w yhez lel login.
+    dispatch(logout());
+    navigate('/login');
+  };
 
   return (
     <header className="navbar">
       <div className="nav-brand">
         <h2>
-          TechStore <span className="badge-mern">MERN S7</span>
+          TechStore <span className="badge-mern">MERN S8</span>
         </h2>
       </div>
 
@@ -42,6 +53,16 @@ function Navbar() {
           <span className="cart-badge-label">Panier</span>
           <span className="badge-count">{totalCount}</span>
         </div>
+
+        {user ? (
+          <button type="button" className="btn btn-secondary btn-logout" onClick={handleLogout}>
+            Déconnexion ({user.name})
+          </button>
+        ) : (
+          <NavLink to="/login" className="nav-link nav-link-login">
+            Connexion
+          </NavLink>
+        )}
       </div>
     </header>
   );

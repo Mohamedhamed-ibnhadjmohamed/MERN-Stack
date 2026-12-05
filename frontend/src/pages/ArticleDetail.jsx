@@ -3,11 +3,13 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import api from '../services/api';
 
 function ArticleDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const user = useSelector((state) => state.auth.user);
   const [article, setArticle] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -67,14 +69,18 @@ function ArticleDetail() {
           &larr; Retour à la liste
         </Link>
 
-        <button
-          type="button"
-          className="btn btn-danger"
-          onClick={handleDelete}
-          disabled={suppression}
-        >
-          {suppression ? 'Suppression...' : 'Supprimer'}
-        </button>
+        {/* Français : Défi 1 - bouton suppression visible seulement pour un utilisateur connecté. */}
+        {/* Derja : bouton suppression yban ken el user connecter bark. */}
+        {user && (
+          <button
+            type="button"
+            className="btn btn-danger"
+            onClick={handleDelete}
+            disabled={suppression}
+          >
+            {suppression ? 'Suppression...' : 'Supprimer'}
+          </button>
+        )}
       </div>
     </article>
   );
