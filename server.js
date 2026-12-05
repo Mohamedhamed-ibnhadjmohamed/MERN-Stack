@@ -2,7 +2,6 @@
 // Derja : server.js ykoun el chef d'orchestre : dotenv, Express, routes, w ba3d connexion MongoDB 9bal el démarrage.
 
 const express = require('express');
-const cors = require('cors');
 const dotenv = require('dotenv');
 const connectDB = require('./src/config/db');
 const mainRoutes = require('./routes/mainRoutes');
@@ -15,14 +14,6 @@ dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-
-// Français : CORS autorise le frontend Vite (port 5173) à appeler l'API Express.
-// Derja : CORS ykhalli React (5173) ykallem el serveur Express bla ma yblockih el navigateur.
-app.use(
-  cors({
-    origin: ['http://localhost:5173', 'http://127.0.0.1:5173'],
-  }),
-);
 
 // Français : Active la lecture du JSON et journalise chaque requête.
 // Derja : Nf3lou lecture mta3 JSON w nloggiw kol requête bech n3arfou chnoua yji.

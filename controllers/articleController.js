@@ -51,7 +51,7 @@ const getMyArticles = async (req, res) => {
 // Derja : Ma n3ammrouch author mel body; nakhdhouh mel token bech 7atta 7add ma yant7el 3la wa7ed akhor.
 const createArticle = async (req, res) => {
   try {
-    const { title, content, category } = req.body ?? {};
+    const { title, content } = req.body ?? {};
 
     if (!title || !content) {
       return res.status(400).json({ message: 'Titre et contenu obligatoires' });
@@ -60,7 +60,6 @@ const createArticle = async (req, res) => {
     const nouvelArticle = await Article.create({
       title,
       content,
-      ...(category ? { category } : {}),
       author: req.user._id,
     });
 
@@ -117,10 +116,9 @@ const updateArticle = async (req, res) => {
       });
     }
 
-    const { title, content, category } = req.body ?? {};
+    const { title, content } = req.body ?? {};
     if (title !== undefined) article.title = title;
     if (content !== undefined) article.content = content;
-    if (category !== undefined) article.category = category;
 
     const articleMisAJour = await article.save();
     const articlePeuple = await articleMisAJour.populate('author', 'name email');

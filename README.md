@@ -23,25 +23,9 @@ La Séance 4 sécurise l'API : mots de passe hachés avec **bcryptjs**, authenti
 - npm
 - Un cluster MongoDB Atlas et une URI de connexion
 
-## Structure du dépôt
-
-Le projet est organisé en deux dossiers :
-
-```text
-.
-├── backend/                    # API Express / MongoDB / JWT
-└── frontend/                   # Application React (Vite)
-```
-
 ## Installation
 
 ```bash
-# Backend
-cd backend
-npm install
-
-# Frontend
-cd ../frontend
 npm install
 ```
 
@@ -50,7 +34,6 @@ npm install
 Copier le modèle d'environnement puis renseigner les vraies valeurs localement :
 
 ```bash
-cd backend
 cp .env.example .env
 ```
 
@@ -65,22 +48,17 @@ JWT_SECRET=remplacez_par_un_secret_long_et_aleatoire
 ## Démarrage
 
 ```bash
-# Backend (depuis backend/)
 npm start          # démarrage simple
 npm run dev        # démarrage avec nodemon
 npm run exercices  # exercices JavaScript des séances précédentes
-
-# Frontend (depuis frontend/)
-npm run dev        # serveur Vite
-npm run build      # build de production
 ```
 
 Le serveur établit d'abord la connexion à MongoDB, puis écoute sur `http://localhost:3000` (ou sur le `PORT` défini dans `.env`).
 
-## Architecture backend
+## Architecture
 
 ```text
-backend/
+.
 ├── server.js                       # Express, dotenv, connexion MongoDB puis écoute HTTP
 ├── src/
 │   ├── config/
